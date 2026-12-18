@@ -1,0 +1,236 @@
+{
+  "version": 1,
+  "site": {
+    "name": "Piotr Idźczak",
+    "tagline": "Autor i twórca",
+    "intro": "Autor i twórca. 2000. Pisze od 2018 roku, literatura grozy, proza, opowieści niesamowite. Od dłuższego czasu w kilku projektach, kodowanie, gaming&lore build. Piłka ⚽️ · Geopolityka 🌍 · Historia 🏰",
+    "hub": "#",
+    "hubLabel": "Przejdź do zewnętrznego huba",
+    "social": [
+      {
+        "label": "Facebook",
+        "url": "#"
+      },
+      {
+        "label": "Instagram",
+        "url": "#"
+      },
+      {
+        "label": "YouTube",
+        "url": "#"
+      }
+    ],
+    "avatar": {
+      "src": "assets/img/avatar.jpg",
+      "alt": "Awatar Piotra Idźczaka",
+      "placeholder": false
+    }
+  },
+  "audio": {
+    "file": "assets/audio/ambient.mp3",
+    "present": false,
+    "volume": 0.2
+  },
+  "watcher": {
+    "title": "The Watcher Innsmouth",
+    "intro": "Audio-visual projekt. Zwiastun I części miniserialu oraz plansza wstępna strony. W trakcie prac.",
+    "cards": [
+      {
+        "id": "klip",
+        "num": "01",
+        "title": "KLIP",
+        "subtitle": "Wprowadzenie",
+        "text": "Zwiastun I części miniserialu The Watcher Innsmouth. W trakcie prac.",
+        "media": {
+          "type": "video",
+          "src": "assets/video/watcher/innsmouth-zwiastun-miniserial-i.mp4",
+          "poster": "assets/img/watcher/klip-poster.jpg"
+        },
+        "placeholder": false
+      },
+      {
+        "id": "mapa",
+        "num": "02",
+        "title": "MAPA",
+        "subtitle": "Powiązania",
+        "text": "Wizualizacja interaktywnej mapy miasta. W trakcie prac.",
+        "media": {
+          "type": "image",
+          "src": "assets/img/watcher/mapa-atlas.jpg",
+          "poster": null
+        },
+        "placeholder": false
+      },
+      {
+        "id": "kadr",
+        "num": "03",
+        "title": "KADR",
+        "subtitle": "Kadr",
+        "text": "Plansza wstępna strony.",
+        "media": {
+          "type": "image",
+          "src": "assets/img/watcher/kadr-panorama.jpg",
+          "poster": null
+        },
+        "placeholder": false
+      },
+      {
+        "id": "zapis",
+        "num": "04",
+        "title": "ZAPIS",
+        "subtitle": "Notatka",
+        "text": "W trakcie budowy.",
+        "media": {
+          "type": "image",
+          "src": null,
+          "poster": null
+        },
+        "placeholder": true
+      }
+    ]
+  },
+  "library": {
+    "title": "Biblioteka",
+    "offer": {
+      "label": "Zobacz ofertę zbioru",
+      "url": "https://www.naffy.io/pokoj-cieni/piotr-idzczak-deus-otiosus-zbior-opowiadan-grozy-wdg"
+    },
+    "items": [
+      {
+        "id": "deus-otiosus",
+        "shelf": "autorskie",
+        "title": "Deus Otiosus",
+        "year": "",
+        "note": "Zbiór opowiadań grozy",
+        "excerpt": "Jest to zbiór wybranych opowiadań napisanych w różnym okresie. Każde z dziewięciu opowiadań stanowi osobną historię, lecz wszystkie razem budują gęstą atmosferę niepewności, narastającego napięcia i cichego lęku, który nie znika wraz z ostatnią stroną.",
+        "cover": {
+          "src": "assets/img/library/deus-otiosus-cover.jpg"
+        },
+        "placeholder": false
+      },
+      {
+        "id": "lov-wip",
+        "shelf": "lovecraft",
+        "title": "Pozycje w trakcie budowy",
+        "year": "",
+        "source": "",
+        "translation": "",
+        "excerpt": "",
+        "cover": {
+          "src": null
+        },
+        "placeholder": true
+      }
+    ]
+  },
+  "code": {
+    "title": "CODE",
+    "intro": "Zwiastun i klip z gry Kodeks oraz krótki opis projektu. Materiały w trakcie budowy.",
+    "items": [
+      {
+        "id": "t1",
+        "type": "teaser",
+        "kind": "video",
+        "title": "Zwiastun Kodeksu",
+        "desc": "Krótki zwiastun gry Kodeks. Materiał w trakcie budowy.",
+        "src": "assets/video/code/kodeks-zwiastun.mp4",
+        "poster": "assets/img/code/kodeks-zwiastun-poster.jpg",
+        "placeholder": false
+      },
+      {
+        "id": "t2",
+        "type": "teaser",
+        "kind": "video",
+        "title": "Klip z rozgrywki",
+        "desc": "Drugi klip z gry Kodeks.",
+        "src": "assets/video/code/kodeks-klip.mp4",
+        "poster": "assets/img/code/kodeks-klip-poster.jpg",
+        "placeholder": false
+      },
+      {
+        "id": "p1",
+        "type": "wip",
+        "kind": "image",
+        "title": "Kodeks",
+        "desc": "Gra Kodeks łączy lore o śnie, szyfrach i kodach z walką w stylu hack and slash. Projekt w trakcie budowy.",
+        "src": "assets/img/code/kodeks-screen.jpg",
+        "poster": "assets/img/code/kodeks-screen.jpg",
+        "link": "#",
+        "placeholder": false
+      }
+    ]
+  },
+  "archive": {
+    "title": "Archiwum",
+    "intro": "Materiały archiwalne. Dostęp po podaniu klucza.",
+    "key": "archiwum",
+    "items": [
+      {
+        "id": "r1",
+        "year": "2025",
+        "title": "Wpis archiwalny 1",
+        "text": "Treść wpisu do podmiany."
+      }
+    ]
+  },
+  "dziennik": {
+    "title": "Dziennik autora",
+    "intro": "Co się dzieje w projektach. Nowe wpisy dopisuję w miarę postępów.",
+    "items": [
+      {
+        "id": "d-2",
+        "date": "2026-12-18",
+        "tag": "Strona",
+        "title": "Pierwsza wersja strony",
+        "text": "Strona autorska działa jako prototyp: Start, The Watcher Innsmouth, Biblioteka z czytnikiem, Prototypy, Dziennik, CODE i Archiwum."
+      },
+      {
+        "id": "d-1",
+        "date": "2026-12",
+        "tag": "Publikacja",
+        "title": "Deus Otiosus w ofercie",
+        "text": "Zbiór opowiadań grozy jest dostępny w ofercie. Link znajdziesz w Bibliotece."
+      }
+    ]
+  },
+  "prototypy": {
+    "title": "Prototypy",
+    "intro": "Gry w wersjach roboczych. Każdy wpis otwiera się w oknie, a gra uruchamia się w przeglądarce.",
+    "items": [
+      {
+        "id": "czarny-atrament-02",
+        "kind": "Prototyp",
+        "status": "Wersja 0.2",
+        "title": "Czarny Atrament – prototyp 0.2",
+        "summary": "Wczesna wersja: siedem pomieszczeń, skradanie się, szafki i zapis przy kałamarzu.",
+        "text": "Prototyp w przeglądarce. Siedem pomieszczeń, ukrywanie się w szafkach, latarka z ograniczoną baterią, klucze, zwoje i zapis przy kałamarzu.\n\nTekst gry jest po polsku.",
+        "link": "assets/games/czarny-atrament-0.2.html",
+        "related": [
+          "czarny-atrament-10"
+        ]
+      },
+      {
+        "id": "czarny-atrament-10",
+        "kind": "Prototyp",
+        "status": "Wersja 1.0",
+        "title": "Czarny Atrament 1.0",
+        "summary": "Dopracowana wersja: ekran startowy, pauza, ustawienia, język PL/EN i samouczek.",
+        "text": "Ta sama mapa i mechanika co w wersji 0.2, z ekranem startowym, pauzą, napisami końcowymi, ustawieniami dźwięku i języka oraz samouczkiem.\n\nDźwięki są generowane w przeglądarce, bez plików zewnętrznych.",
+        "link": "assets/games/czarny-atrament-1.0.html",
+        "related": [
+          "czarny-atrament-02"
+        ]
+      },
+      {
+        "id": "butchers-circus",
+        "kind": "Prototyp",
+        "status": "PvP, prototyp",
+        "title": "Butcher's Circus – Arena 4 na 4",
+        "summary": "Turowa walka dwóch drużyn po cztery postacie z sześciu klas.",
+        "text": "Prototyp walki PvP w przeglądarce. Każdy gracz wybiera cztery z sześciu klas i ustawia je w szeregu.\n\nTura trwa 30 sekund, a limit to 15 rund, po których liczą się punkty. Gra ma Death's Door i stres, który może prowadzić do Affliction.",
+        "link": "assets/games/butchers-circus-pvp.html",
+        "related": []
+      }
+    ]
+  }
+}

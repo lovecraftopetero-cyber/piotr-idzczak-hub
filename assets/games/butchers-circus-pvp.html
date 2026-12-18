@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Butcher's Circus – Arena 4 na 4 (PvP prototyp)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;color:#e6d7b8;font-family:Georgia,"Times New Roman",serif;
+  background:radial-gradient(circle at top,#2a1f18 0%,#0d0a08 70%) fixed}
+h1,h2,h3{margin:0 0 8px;font-weight:normal;letter-spacing:1px}
+h2{color:#d9a441}
+button{font-family:inherit;cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.4}
+input[type=text]{width:100%;padding:8px;background:#0f0b08;border:1px solid #5a4630;color:#e6d7b8;border-radius:4px;font:inherit;font-size:15px}
+.hidden{display:none!important}
+.muted{color:#9c8a6a;font-size:14px;margin:4px 0 10px}
+
+/* ---------- EKRAN WYBORU ---------- */
+#setup{max-width:1100px;margin:0 auto;padding:24px}
+.title{text-align:center;font-size:34px;color:#d9a441;text-shadow:0 2px 0 #000;margin-bottom:4px}
+.subtitle{text-align:center;color:#9c8a6a;font-style:italic;margin-bottom:24px}
+.setup-cols{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+.panel{background:linear-gradient(#2b221b,#1b1511);border:2px solid #5a4630;border-radius:10px;
+  padding:18px;box-shadow:inset 0 0 20px #000,0 6px 18px #000}
+.class-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.class-card{display:flex;gap:8px;text-align:left;padding:10px;background:#1f1812;color:#e6d7b8;
+  border:2px solid #4a3a2a;border-radius:8px;transition:border-color .2s,background .2s}
+.class-card:hover:not(:disabled){border-color:#8a6a3a}
+.class-card.on{border-color:#d9a441;background:#3a2a1a;box-shadow:0 0 10px #6a4a1a}
+.class-card .ci{font-size:28px;line-height:1}
+.class-card small{color:#a8956f}
+.class-card .stats{color:#7f6d4f}
+.order{list-style:none;padding:0;margin:0}
+.order li{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-bottom:1px solid #3a2e22}
+.order button{background:#2a1e15;color:#e6d7b8;border:1px solid #6a4a2a;border-radius:4px;margin-left:3px;padding:2px 7px}
+.big-btn{background:linear-gradient(#8a2a1a,#4a1008);border:2px solid #d9a441;color:#ffe9b0;
+  padding:12px 28px;font-size:18px;border-radius:6px}
+.big-btn:disabled{opacity:.35}
+
+/* ---------- BITWA ---------- */
+#battle{max-width:1280px;margin:0 auto}
+.topbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;
+  padding:10px 20px;background:#0c0907;border-bottom:2px solid #5a4630}
+.topbar b{color:#d9a441}
+.small-btn{background:#2a1e15;color:#e6d7b8;border:1px solid #6a4a2a;border-radius:4px;padding:6px 12px}
+.arena{display:grid;grid-template-columns:1fr 150px 1fr;gap:12px;padding:16px}
+.team{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.team-head{grid-column:1/-1;text-align:center;font-size:18px;padding-bottom:4px;border-bottom:1px solid #3a2e22}
+.team-head.p0{color:#8fc1ff}
+.team-head.p1{color:#ff9f8f}
+.vs{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.vs .vs-big{font-size:26px;color:#7f6d4f;margin-bottom:8px}
+.timer{font-size:44px;font-weight:bold;color:#d9a441;font-variant-numeric:tabular-nums}
+.timer.low{color:#ff4040;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.35}}
+#turn-info{margin-top:10px;font-size:14px;color:#c8b48a}
+
+.char{position:relative;background:linear-gradient(#2e241b,#18120d);border:2px solid #4a3a2a;border-radius:8px;
+  padding:8px;min-height:190px;transition:border-color .2s,opacity .3s;font-size:13px}
+.char.left{border-left:5px solid #4d8fd6}
+.char.right{border-right:5px solid #c25a4a}
+.char.active{border-color:#ffd060;box-shadow:0 0 14px #d9a441}
+.char.targetable{cursor:pointer;outline:2px dashed #7fd07f;outline-offset:3px}
+.char.targetable:hover{background:#2f3a20}
+.char.dd{border-color:#a02020}
+.char.dead{opacity:.35;filter:grayscale(1)}
+.char.hit{animation:shake .45s,flash .45s}
+.char.healed{animation:glow .8s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-5px)}80%{transform:translateX(4px)}}
+@keyframes flash{0%{box-shadow:0 0 28px #ff2020,inset 0 0 36px #ff2020}100%{box-shadow:none}}
+@keyframes glow{0%{box-shadow:0 0 26px #6fe06f}100%{box-shadow:none}}
+.char-icon{font-size:30px;text-align:center;line-height:1.1}
+.char-name{text-align:center;font-size:15px;color:#f0deb4}
+.pos{text-align:center;color:#8a7a5a;font-size:11px;margin-bottom:4px}
+.tags{min-height:20px;text-align:center;margin-bottom:4px}
+.tag{display:inline-block;font-size:11px;padding:1px 5px;border-radius:3px;margin:1px}
+.tag.aff{background:#5b2a7a;color:#ddb8ff}
+.tag.dd{background:#7a1010;color:#ffb0b0}
+.tag.dead{background:#222;color:#aaa}
+.tag.guard{background:#1d4a3a;color:#a8f0d0}
+.lbl{font-size:11px;color:#b8a784;margin-top:4px}
+.bar{position:relative;height:11px;background:#000;border:1px solid #000;border-radius:3px;overflow:hidden;margin-top:2px}
+.bar>div{height:100%;transition:width .4s}
+.bar.hp>div{background:linear-gradient(#d24444,#7a1a1a)}
+.bar.stress>div{background:linear-gradient(#e0c040,#8a6a10)}
+.bar.stress.high>div{background:linear-gradient(#e05020,#7a1010)}
+.bar .mark{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#ffdd88;opacity:.7}
+
+.float{position:absolute;left:50%;top:38%;font-size:22px;font-weight:bold;text-shadow:0 2px 0 #000;
+  animation:floatUp 1s ease-out forwards;pointer-events:none;z-index:2;white-space:nowrap}
+@keyframes floatUp{0%{opacity:1;transform:translate(-50%,0) scale(1.2)}100%{opacity:0;transform:translate(-50%,-50px) scale(1)}}
+.float.dmg{color:#ff5a4a}
+.float.heal{color:#7fe07f}
+.float.miss{color:#ccc;font-size:16px}
+.float.stress{color:#c9a0ff;font-size:16px}
+
+/* ---------- DÓŁ: AKCJE + LOG ---------- */
+.bottom{display:grid;grid-template-columns:1fr 1fr;gap:16px;padding:0 16px 24px}
+.act-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.act-btn{background:#2a1e15;border:1px solid #7a5a36;color:#f0e0c0;padding:8px;border-radius:6px;text-align:left;font:inherit}
+.act-btn:hover:not(:disabled){border-color:#d9a441;background:#3a2a1c}
+.act-btn small{display:block;color:#a8956f;margin-top:3px;font-size:12px}
+.act-btn.ghost{grid-column:1/-1;text-align:center}
+.log{height:300px;overflow-y:auto;background:#0a0705;border:1px solid #5a4630;padding:8px;font-size:14px;line-height:1.45}
+.logline{padding:1px 0}
+.logline.p0{color:#8fc1ff}
+.logline.p1{color:#ff9f8f}
+.logline.sub{padding-left:16px;color:#bfae8a}
+.logline.dmg{color:#ff7b6b}
+.logline.heal{color:#8fe68f}
+.logline.stress{color:#c9a0ff}
+.logline.kill{color:#ff3b3b;font-weight:bold}
+.logline.sys{color:#d9a441}
+
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;z-index:10}
+.win-box{text-align:center;max-width:440px;padding:28px}
+.win-box h2{font-size:30px}
+
+@media (max-width:860px){
+  .setup-cols,.bottom{grid-template-columns:1fr}
+  .arena{grid-template-columns:1fr;}
+  .vs{order:-1}
+  .class-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- EKRAN WYBORU KLAS -->
+<div id="setup">
+  <div class="title">Butcher's Circus</div>
+  <div class="subtitle">Arena 4 na 4 · każdy gracz wybiera 4 z 6 klas · pierwszy wybrany stoi w pierwszej linii (poz. 1)</div>
+  <div class="setup-cols">
+    <div class="panel" id="side-0"></div>
+    <div class="panel" id="side-1"></div>
+  </div>
+  <div style="text-align:center;margin-top:24px">
+    <button id="start-btn" class="big-btn" disabled>Rozpocznij walkę</button>
+  </div>
+</div>
+
+<!-- EKRAN BITWY -->
+<div id="battle" class="hidden">
+  <div class="topbar">
+    <div id="round-info"></div>
+    <div id="score"></div>
+    <button id="menu-btn" class="small-btn">Nowa walka</button>
+  </div>
+
+  <div class="arena">
+    <div class="team" id="team-0"></div>
+    <div class="vs">
+      <div class="vs-big">VS</div>
+      <div id="timer" class="timer">—</div>
+      <div id="turn-info"></div>
+    </div>
+    <div class="team" id="team-1"></div>
+  </div>
+
+  <div class="bottom">
+    <div class="panel" id="action-panel"></div>
+    <div class="panel">
+      <h3>Dziennik walki</h3>
+      <div id="log" class="log"></div>
+    </div>
+  </div>
+</div>
+
+<!-- KONIEC WALKI -->
+<div id="winner" class="overlay hidden">
+  <div class="panel win-box">
+    <h2 id="win-text"></h2>
+    <p id="win-sub" class="muted"></p>
+    <button id="again-btn" class="big-btn">Zagraj ponownie</button>
+  </div>
+</div>
+
+<script>
+"use strict";
+
+/* =========================================================
+   KONFIGURACJA
+   ========================================================= */
+const TIME_LIMIT = 30;          // sekund na turę
+const MAX_ROUNDS = 15;          // limit rund – wtedy liczą się punkty
+const DD_DEATH_CHANCE = 0.67;   // szansa śmierci przy kolejnym ciosie w Death's Door
+const STRESS_MAX = 200;
+const AFFLICTION_AT = 100;
+
+/* =========================================================
+   KLASY I UMIEJĘTNOŚCI
+   kind:   dmg (cel wróg) | aoe (wszyscy wrogowie) | heal (cel sojusznik/siebie) | guard (siebie)
+   target: enemy | ally | self | none
+   melee:  wymaga pozycji 1–2 i celu w pierwszej linii wroga (jeśli taka istnieje)
+   ========================================================= */
+const CLASSES = {
+  crusader: {
+    name: 'Krzyżowiec', icon: '🛡️', hp: 130, spd: 3, dodge: 5,
+    desc: 'Wytrzymały tank, walka w zwarciu.',
+    skills: [
+      { id: 'sword', name: 'Cios mieczem', kind: 'dmg', target: 'enemy', melee: true,
+        min: 14, max: 20, acc: 85, cd: 0 },
+      { id: 'faith', name: 'Wiara', kind: 'heal', target: 'self', heal: 20, relief: 10, cd: 2 }
+    ]
+  },
+  plague: {
+    name: 'Lekarz Zarazy', icon: '🩺', hp: 90, spd: 5, dodge: 10,
+    desc: 'Dystansowy alchemik, zadaje obrażenia całej drużynie wroga.',
+    skills: [
+      { id: 'syringe', name: 'Strzykawka', kind: 'dmg', target: 'enemy',
+        min: 9, max: 13, acc: 90, cd: 0 },
+      { id: 'gas', name: 'Gaz trujący', kind: 'aoe', target: 'none',
+        min: 5, max: 8, acc: 80, cd: 3, stressSelf: 4 }
+    ]
+  },
+  highwayman: {
+    name: 'Rabuś', icon: '🔫', hp: 100, spd: 8, dodge: 15,
+    desc: 'Szybki strzelec, trudny do trafienia.',
+    skills: [
+      { id: 'pistol', name: 'Pistolet', kind: 'dmg', target: 'enemy',
+        min: 12, max: 16, acc: 80, cd: 0 },
+      { id: 'evade', name: 'Unik', kind: 'guard', target: 'self', guard: 30, cd: 2 }
+    ]
+  },
+  vestal: {
+    name: 'Westalka', icon: '🕯️', hp: 95, spd: 5, dodge: 8,
+    desc: 'Kapłanka, leczy i uspokaja sojuszników.',
+    skills: [
+      { id: 'smite', name: 'Kara', kind: 'dmg', target: 'enemy',
+        min: 8, max: 12, acc: 90, cd: 0 },
+      { id: 'pray', name: 'Modlitwa', kind: 'heal', target: 'ally', heal: 15, relief: 25, cd: 2 }
+    ]
+  },
+  bounty: {
+    name: 'Łowca Nagród', icon: '🎯', hp: 105, spd: 6, dodge: 10,
+    desc: 'Zabójca z krótkiego dystansu i z zasadzki.',
+    skills: [
+      { id: 'cutlass', name: 'Krótki miecz', kind: 'dmg', target: 'enemy', melee: true,
+        min: 12, max: 15, acc: 90, cd: 0 },
+      { id: 'headshot', name: 'Strzał w głowę', kind: 'dmg', target: 'enemy',
+        min: 18, max: 24, acc: 65, cd: 2 }
+    ]
+  },
+  occult: {
+    name: 'Okultysta', icon: '🐙', hp: 85, spd: 4, dodge: 8,
+    desc: 'Mroczne rytuały, kosztują spokój umysłu.',
+    skills: [
+      { id: 'dark', name: 'Mroczna magia', kind: 'dmg', target: 'enemy',
+        min: 10, max: 16, acc: 90, cd: 0, stressSelf: 4 },
+      { id: 'drain', name: 'Pochłonięcie', kind: 'dmg', target: 'enemy',
+        min: 15, max: 20, acc: 80, cd: 2, drain: 0.5, stressSelf: 10 }
+    ]
+  }
+};
+const CLASS_KEYS = Object.keys(CLASSES);
+
+/* =========================================================
+   NARZĘDZIA
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const esc = s => String(s).replace(/[&<>"']/g, ch =>
+  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+
+/* =========================================================
+   STAN
+   ========================================================= */
+// stan ustawień (wybór klas przed walką)
+const setupState = {
+  sides: [
+    { name: 'Gracz 1', picks: [] },
+    { name: 'Gracz 2', picks: [] }
+  ]
+};
+
+let G = null;        // stan trwającej walki
+let timerId = null;  // interwał odliczania
+
+function makeChar(key, team, pos) {
+  const cls = CLASSES[key];
+  return {
+    id: `${team}-${pos}`,   // unikalny identyfikator: drużyna-pozycja
+    key, cls, team, pos,
+    hp: cls.hp, maxHp: cls.hp,
+    stress: 0,
+    dd: false,              // Death's Door
+    dead: false,
+    cds: {},                // cooldowny umiejętności (w rundach)
+    guard: 0               // bonus do uniku (z Uniku)
+  };
+}
+
+function newGame() {
+  const teams = setupState.sides.map((s, ti) => ({
+    name: s.name,
+    points: 0,
+    // pierwszy wybrany = pozycja 1 (pierwsza linia), ostatni = pozycja 4
+    chars: s.picks.map((key, i) => makeChar(key, ti, i + 1))
+  }));
+  return {
+    teams, round: 0, queue: [], qi: 0,
+    current: null, phase: 'busy', pending: null,
+    over: false, timeLeft: TIME_LIMIT,
+    fx: {}                  // efekty wizualne do pokazania przy najbliższym renderze
+  };
+}
+
+/* =========================================================
+   POMOCNICZE
+   ========================================================= */
+const label = c => `${c.cls.icon} ${c.cls.name} (poz. ${c.pos})`;
+const isAlive = c => !c.dead;
+const foesOf = c => G.teams[1 - c.team].chars.filter(isAlive);
+const alliesOf = c => G.teams[c.team].chars.filter(isAlive);
+const isAff = c => c.stress >= AFFLICTION_AT;
+
+function findChar(id) {
+  const [t, p] = id.split('-').map(Number);
+  return G.teams[t].chars.find(c => c.pos === p);
+}
+
+function logLine(text, cls = '') {
+  const d = document.createElement('div');
+  d.className = 'logline ' + cls;
+  d.textContent = text;
+  const L = $('log');
+  L.appendChild(d);
+  L.scrollTop = L.scrollHeight;
+}
+
+function pushFx(c, fx) {
+  (G.fx[c.id] = G.fx[c.id] || []).push(fx);
+}
+
+function award(team, n) {
+  G.teams[team].points += n;
+  logLine(`⭐ ${G.teams[team].name} +${n} pkt`, 'sys');
+}
+
+/* =========================================================
+   REGUŁY: CELE I UŻYCIE UMIEJĘTNOŚCI
+   ========================================================= */
+function validTargets(c, s) {
+  if (s.target === 'self') return [c];
+  if (s.target === 'none') return [];
+  if (s.target === 'ally') return alliesOf(c);
+  // wróg
+  const foes = foesOf(c);
+  if (s.melee) {
+    const front = foes.filter(f => f.pos <= 2);
+    return front.length ? front : foes;   // tylne linie tylko gdy front pusty
+  }
+  return foes;
+}
+
+function skillUsable(c, s) {
+  if ((c.cds[s.id] || 0) > 0) return false;
+  if (s.melee && c.pos > 2) return false;
+  if (s.target !== 'self' && s.target !== 'none' && validTargets(c, s).length === 0) return false;
+  return true;
+}
+
+function skillInfo(s) {
+  let txt;
+  if (s.kind === 'dmg') txt = `${s.min}–${s.max} obr. · celność ${s.acc}%` +
+    (s.melee ? ' · zwarcie (poz. 1–2)' : '') + (s.drain ? ' · leczy 50% zadanych' : '');
+  else if (s.kind === 'aoe') txt = `Wszyscy wrogowie: ${s.min}–${s.max} obr. · celność ${s.acc}%`;
+  else if (s.kind === 'heal') txt = `Leczy ${s.heal} HP` + (s.relief ? `, stres −${s.relief}` : '');
+  else if (s.kind === 'guard') txt = `+${s.guard} do uniku do Twojej następnej tury`;
+  if (s.stressSelf) txt += ` · sobie +${s.stressSelf} stresu`;
+  return txt;
+}
+
+const targetLabel = { enemy: 'wróg', ally: 'sojusznik', self: 'siebie', none: 'obszar' };
+
+/* Wykonanie akcji (po wyborze gracza lub po upływie czasu) */
+function execute(actor, skill, target) {
+  if (G.phase !== 'choose' && G.phase !== 'target') return;
+  stopTimer();
+  G.phase = 'busy';
+  actor.cds[skill.id] = skill.cd || 0;
+
+  const afflicted = isAff(actor);
+  const mult = afflicted ? 0.8 : 1;       // Affliction: −20% obrażeń
+  const accMod = afflicted ? -15 : 0;     // Affliction: −15 celności
+
+  const tgtTxt = target && target !== actor ? ` → ${label(target)}` : '';
+  logLine(`${label(actor)} używa: ${skill.name}${tgtTxt}`, `p${actor.team}`);
+
+  let dealt = 0;
+  if (skill.kind === 'dmg' && target) {
+    dealt = attack(actor, target, skill, mult, accMod);
+  } else if (skill.kind === 'aoe') {
+    for (const f of foesOf(actor)) dealt += attack(actor, f, skill, mult, accMod);
+  } else if (skill.kind === 'heal' && target) {
+    heal(target, skill.heal);
+    if (skill.relief) addStress(target, -skill.relief);
+  } else if (skill.kind === 'guard') {
+    actor.guard = skill.guard;
+    logLine(`   ↯ ${label(actor)} przygotowuje unik (+${skill.guard})`, 'sub');
+  }
+
+  // Pochłonięcie: leczy część zadanych obrażeń
+  if (skill.drain && dealt > 0) heal(actor, Math.round(dealt * skill.drain));
+  if (skill.stressSelf) addStress(actor, skill.stressSelf);
+
+  renderAll();
+  setTimeout(() => { if (G && !G.over) nextTurn(); }, 900);
+}
+
+/* =========================================================
+   WALKA: TRAFIENIA, OBRAŻENIA, DEATH'S DOOR, STRES
+   ========================================================= */
+function attack(a, t, s, mult, accMod) {
+  if (t.dead) return 0;
+  const chance = clamp(s.acc + accMod - (t.cls.dodge + t.guard), 5, 95);
+  if (Math.random() * 100 >= chance) {
+    logLine(`   ✗ ${label(t)} unika ciosu!`, 'sub');
+    pushFx(t, { text: 'PUDŁO', cls: 'miss' });
+    return 0;
+  }
+  let dmg = rnd(s.min, s.max);
+  const crit = Math.random() < 0.10;
+  if (crit) dmg = Math.round(dmg * 1.5);
+  dmg = Math.max(1, Math.round(dmg * mult));
+  if (crit) logLine('   ★ Trafienie krytyczne!', 'sub');
+  return applyDamage(a, t, dmg);
+}
+
+function applyDamage(a, t, dmg) {
+  // Już w Death's Door: kolejny cios ma 67% szans na śmierć
+  if (t.dd) {
+    if (Math.random() < DD_DEATH_CHANCE) {
+      kill(t, a.team, "cios w Death's Door");
+      return 0;
+    }
+    logLine(`   ✚ ${label(t)} przetrwał cios w Death's Door!`, 'sub');
+    pushFx(t, { text: 'PRZETRWAŁ', cls: 'dmg' });
+    addStress(t, 10);
+    return 0;
+  }
+
+  t.hp = Math.max(0, t.hp - dmg);
+  logLine(`   −${dmg} HP → ${label(t)} (${t.hp}/${t.maxHp})`, 'dmg sub');
+  pushFx(t, { text: `-${dmg}`, cls: 'dmg' });
+  addStress(t, 5 + Math.floor(dmg / 3));
+
+  if (t.hp === 0 && !t.dead) {
+    t.dd = true;
+    logLine(`   ☠ ${label(t)} wchodzi w Death's Door!`, 'kill');
+    award(a.team, 1);
+  }
+  return dmg;
+}
+
+function heal(c, amt) {
+  if (c.dead) return;
+  const before = c.hp;
+  c.hp = Math.min(c.maxHp, c.hp + amt);
+  const gained = c.hp - before;
+  if (c.hp > 0 && c.dd) {
+    c.dd = false;
+    logLine(`   ✚ ${label(c)} wychodzi z Death's Door!`, 'heal sub');
+  }
+  if (gained > 0) {
+    logLine(`   ✚ ${label(c)} +${gained} HP`, 'heal sub');
+    pushFx(c, { text: `+${gained}`, cls: 'heal' });
+  }
+}
+
+function addStress(c, n) {
+  if (c.dead) return;
+  const before = c.stress;
+  c.stress = clamp(c.stress + n, 0, STRESS_MAX);
+  if (n > 0) pushFx(c, { text: `+${n} stresu`, cls: 'stress' });
+  if (before < AFFLICTION_AT && c.stress >= AFFLICTION_AT)
+    logLine(`   ⚠ ${label(c)} – AFFLICTION (stres ${c.stress})`, 'stress sub');
+  if (before >= AFFLICTION_AT && c.stress < AFFLICTION_AT)
+    logLine(`   ✓ ${label(c)} – Affliction ustępuje`, 'heal sub');
+  if (n > 0 && c.stress >= STRESS_MAX) kill(c, 1 - c.team, 'zawał serca');
+}
+
+function kill(c, killerTeam, reason) {
+  if (c.dead) return;
+  c.dead = true;
+  c.dd = false;
+  c.hp = 0;
+  logLine(`☠ ${label(c)} ginie (${reason})!`, 'kill');
+  award(killerTeam, 2);
+  // pozostali sojusznicy widzą śmierć: duży wzrost stresu
+  for (const ally of G.teams[c.team].chars) {
+    if (!ally.dead) addStress(ally, 20);
+  }
+}
+
+/* =========================================================
+   PRZEPŁYW GRY: RUNDY, TURY, KOŃCZENIE
+   ========================================================= */
+function startGame() {
+  G = newGame();
+  $('setup').classList.add('hidden');
+  $('battle').classList.remove('hidden');
+  $('winner').classList.add('hidden');
+  $('log').innerHTML = '';
+  logLine('=== Walka rozpoczęta: Arena 4 na 4 ===', 'sys');
+  logLine(`Wygrana: eliminacja wrogów lub więcej punktów po ${MAX_ROUNDS} rundach.`, 'sys');
+  nextRound();
+}
+
+function nextRound() {
+  if (G.over) return;
+  if (G.round >= MAX_ROUNDS) {
+    const s0 = G.teams[0].points, s1 = G.teams[1].points;
+    finish(s0 === s1 ? null : (s0 > s1 ? 0 : 1), `Limit ${MAX_ROUNDS} rund – liczą się punkty`);
+    return;
+  }
+  G.round++;
+  logLine(`— Runda ${G.round} —`, 'sys');
+  // kolejność: szybkość malejąco, remis losowo
+  G.queue = G.teams.flatMap(t => t.chars)
+    .filter(isAlive)
+    .sort((a, b) => (b.cls.spd - a.cls.spd) || (Math.random() - 0.5));
+  G.qi = 0;
+  nextTurn();
+}
+
+function endRound() {
+  for (const t of G.teams) for (const c of t.chars) {
+    for (const k in c.cds) c.cds[k] = Math.max(0, c.cds[k] - 1);
+  }
+  nextRound();
+}
+
+function nextTurn() {
+  if (G.over) return;
+  if (checkEnd()) return;
+  while (G.qi < G.queue.length && G.queue[G.qi].dead) G.qi++;
+  if (G.qi >= G.queue.length) { endRound(); return; }
+
+  const c = G.queue[G.qi++];
+  c.guard = 0;                 // unik wygasa na początku własnej tury
+  G.current = c;
+  G.phase = 'choose';
+  G.pending = null;
+  startTimer();
+  renderAll();
+}
+
+function passTurn(c) {
+  stopTimer();
+  G.phase = 'busy';
+  logLine(`${label(c)} wstrzymuje się.`, 'sub');
+  renderAll();
+  setTimeout(() => { if (G && !G.over) nextTurn(); }, 500);
+}
+
+function checkEnd() {
+  const a0 = G.teams[0].chars.filter(isAlive).length;
+  const a1 = G.teams[1].chars.filter(isAlive).length;
+  if (a0 === 0 || a1 === 0) {
+    const winner = a0 === a1 ? null : (a0 > 0 ? 0 : 1);
+    finish(winner, 'Eliminacja wszystkich wrogów');
+    return true;
+  }
+  return false;
+}
+
+function finish(winner, reason) {
+  G.over = true;
+  G.phase = 'over';
+  stopTimer();
+  const s0 = G.teams[0].points, s1 = G.teams[1].points;
+  $('win-text').textContent = winner === null ? 'Remis!' : `Wygrywa ${G.teams[winner].name}!`;
+  $('win-sub').textContent = `${reason}. Punkty: ${G.teams[0].name} ${s0} – ${s1} ${G.teams[1].name}`;
+  logLine(`=== KONIEC: ${$('win-text').textContent} ===`, 'sys');
+  renderAll();
+  $('winner').classList.remove('hidden');
+}
+
+/* =========================================================
+   TIMER 30 s
+   ========================================================= */
+function startTimer() {
+  stopTimer();
+  G.timeLeft = TIME_LIMIT;
+  updateTimer();
+  timerId = setInterval(() => {
+    G.timeLeft--;
+    updateTimer();
+    if (G.timeLeft <= 0) { stopTimer(); autoAct(); }
+  }, 1000);
+}
+
+function stopTimer() {
+  if (timerId) { clearInterval(timerId); timerId = null; }
+}
+
+function updateTimer() {
+  const el = $('timer');
+  if (!G || G.over || G.phase === 'busy') {
+    el.textContent = '—';
+    el.classList.remove('low');
+    return;
+  }
+  el.textContent = G.timeLeft + 's';
+  el.classList.toggle('low', G.timeLeft <= 10);
+}
+
+/* Czas minął – automatyczna akcja */
+function autoAct() {
+  const c = G.current;
+  if (!c || G.over || G.phase === 'busy') return;
+  logLine(`⏱ Czas minął! ${label(c)} działa automatycznie.`, 'sys');
+
+  if (G.phase === 'target' && G.pending) {
+    const s = G.pending;
+    const ts = validTargets(c, s);
+    execute(c, s, ts.length ? ts[rnd(0, ts.length - 1)] : null);
+    return;
+  }
+  const s = c.cls.skills.find(sk => skillUsable(c, sk));
+  if (!s) { passTurn(c); return; }
+  const ts = validTargets(c, s);
+  const t = ts.length ? ts[rnd(0, ts.length - 1)] : null;
+  execute(c, s, s.target === 'none' ? null : t);
+}
+
+/* =========================================================
+   STEROWANIE GRACZA
+   ========================================================= */
+function pickSkill(i) {
+  const c = G.current;
+  if (!c || G.phase !== 'choose') return;
+  const s = c.cls.skills[i];
+  if (!skillUsable(c, s)) return;
+  if (s.target === 'enemy' || s.target === 'ally') {
+    G.phase = 'target';
+    G.pending = s;
+    renderAll();
+  } else {
+    execute(c, s, s.target === 'self' ? c : null);
+  }
+}
+
+function chooseTarget(t) {
+  if (G.phase !== 'target') return;
+  const c = G.current;
+  if (!validTargets(c, G.pending).includes(t)) return;
+  execute(c, G.pending, t);
+}
+
+function clickChar(id) {
+  const c = findChar(id);
+  if (c) chooseTarget(c);
+}
+
+function cancelTarget() {
+  if (G.phase === 'target') {
+    G.phase = 'choose';
+    G.pending = null;
+    renderAll();
+  }
+}
+
+function passCurrent() {
+  if (G.phase === 'choose' || G.phase === 'target') passTurn(G.current);
+}
+
+/* =========================================================
+   RENDEROWANIE
+   ========================================================= */
+function renderAll() {
+  if (!G) return;
+  $('round-info').innerHTML = `Runda <b>${G.round}</b> / ${MAX_ROUNDS}`;
+  $('score').innerHTML =
+    `<span class="p0" style="color:#8fc1ff">${esc(G.teams[0].name)}: <b>${G.teams[0].points}</b></span>` +
+    ` &nbsp;—&nbsp; ` +
+    `<span style="color:#ff9f8f"><b>${G.teams[1].points}</b> :${esc(G.teams[1].name)}</span>`;
+  const cur = G.current;
+  $('turn-info').innerHTML = (cur && !G.over)
+    ? `Tura: <b>${esc(G.teams[cur.team].name)}</b><br>${esc(cur.cls.name)}`
+    : '';
+  renderTeam(0);
+  renderTeam(1);
+  renderActions();
+  updateTimer();
+}
+
+function renderTeam(ti) {
+  const el = $('team-' + ti);
+  // drużyna 0 (lewa): poz. 4→1 od lewej; drużyna 1 (prawa): poz. 1→4
+  const list = G.teams[ti].chars.slice().sort((a, b) => ti === 0 ? b.pos - a.pos : a.pos - b.pos);
+  const targetable = (G.phase === 'target' && G.pending) ? validTargets(G.current, G.pending) : [];
+  el.innerHTML = `<div class="team-head p${ti}">${esc(G.teams[ti].name)}</div>` +
+    list.map(c => cardHTML(c, targetable.includes(c))).join('');
+}
+
+function cardHTML(c, targetable) {
+  const isCur = G.current === c && !G.over && (G.phase === 'choose' || G.phase === 'target' || G.phase === 'busy');
+  // efekty wizualne – zużywane przy pierwszym renderze po zdarzeniu
+  const fxs = G.fx[c.id] || [];
+  G.fx[c.id] = [];
+  const hit = fxs.some(f => f.cls === 'dmg');
+  const healed = fxs.some(f => f.cls === 'heal');
+  const floats = fxs.map((f, i) =>
+    `<div class="float ${f.cls}" style="animation-delay:${(i * 0.15).toFixed(2)}s">${esc(f.text)}</div>`).join('');
+
+  const cls = ['char', c.team === 0 ? 'left' : 'right'];
+  if (c.dead) cls.push('dead');
+  if (c.dd) cls.push('dd');
+  if (isCur) cls.push('active');
+  if (targetable) cls.push('targetable');
+  if (hit) cls.push('hit');
+  if (healed) cls.push('healed');
+
+  const tags = [];
+  if (c.dead) tags.push('<span class="tag dead">Martwy</span>');
+  if (c.dd) tags.push(`<span class="tag dd" title="Kolejny cios: 67% śmierci">Death's Door</span>`);
+  if (isAff(c)) tags.push(`<span class="tag aff" title="−20% obrażeń, −15 celności">Affliction</span>`);
+  if (c.guard) tags.push(`<span class="tag guard">Unik +${c.guard}</span>`);
+
+  const hpPct = (c.hp / c.maxHp) * 100;
+  const stPct = (c.stress / STRESS_MAX) * 100;
+  const click = targetable ? ` onclick="clickChar('${c.id}')"` : '';
+
+  return `<div class="${cls.join(' ')}" data-id="${c.id}"${click}>
+    ${floats}
+    <div class="char-icon">${c.cls.icon}</div>
+    <div class="char-name">${esc(c.cls.name)}</div>
+    <div class="pos">Pozycja ${c.pos}</div>
+    <div class="tags">${tags.join('')}</div>
+    <div class="lbl">HP ${c.hp}/${c.maxHp}</div>
+    <div class="bar hp"><div style="width:${hpPct}%"></div></div>
+    <div class="lbl">Stres ${c.stress}/${STRESS_MAX}</div>
+    <div class="bar stress ${c.stress >= AFFLICTION_AT ? 'high' : ''}">
+      <div style="width:${stPct}%"></div>
+      <div class="mark"></div>
+    </div>
+  </div>`;
+}
+
+function renderActions() {
+  const el = $('action-panel');
+  if (G.over) {
+    el.innerHTML = `<h3>Koniec walki</h3><p class="muted">Wynik widzisz w oknie na ekranie.</p>`;
+    return;
+  }
+  const c = G.current;
+  if (!c || G.phase === 'busy') {
+    el.innerHTML = `<h3>Rozstrzyganie…</h3><p class="muted">Trwa tura.</p>`;
+    return;
+  }
+  if (G.phase === 'target') {
+    const what = G.pending.target === 'ally' ? 'sojusznika' : 'wroga';
+    el.innerHTML = `<h3>${esc(c.cls.icon + ' ' + c.cls.name)} · ${esc(G.pending.name)}</h3>
+      <p class="muted">Kliknij podświetloną postać: wybierz ${what}.</p>
+      <div class="act-grid"><button class="act-btn ghost" onclick="cancelTarget()">Anuluj</button></div>`;
+    return;
+  }
+
+  // faza wyboru akcji
+  const btns = c.cls.skills.map((s, i) => {
+    const ok = skillUsable(c, s);
+    const cd = c.cds[s.id] || 0;
+    let why = '';
+    if (cd > 0) why = ` [odnowienie: ${cd} r.]`;
+    else if (s.melee && c.pos > 2) why = ' [wymaga poz. 1–2]';
+    return `<button class="act-btn" ${ok ? '' : 'disabled'} onclick="pickSkill(${i})">
+      <b>${esc(s.name)}</b> <span class="muted">(cel: ${targetLabel[s.target]})</span>
+      <small>${esc(skillInfo(s))}${esc(why)}</small></button>`;
+  }).join('');
+
+  el.innerHTML = `<h3>${esc(c.cls.icon + ' ' + c.cls.name)} · ${esc(G.teams[c.team].name)}</h3>
+    <p class="muted">Wybierz akcję. Pozostało ${G.timeLeft} s.</p>
+    <div class="act-grid">${btns}
+      <button class="act-btn ghost" onclick="passCurrent()">Wstrzymaj się</button>
+    </div>`;
+}
+
+/* =========================================================
+   EKRAN WYBORU KLAS
+   ========================================================= */
+function renderSetup() {
+  setupState.sides.forEach((s, ti) => {
+    const el = $('side-' + ti);
+    const picks = s.picks;
+    const grid = CLASS_KEYS.map(k => {
+      const c = CLASSES[k];
+      const on = picks.includes(k);
+      const dis = !on && picks.length >= 4;
+      return `<button class="class-card ${on ? 'on' : ''}" ${dis ? 'disabled' : ''}
+          onclick="toggleClass(${ti},'${k}')">
+          <div class="ci">${c.icon}</div>
+          <div><b>${c.name}</b><br><small>${c.desc}</small><br>
+          <small class="stats">HP ${c.hp} · szybkość ${c.spd} · unik ${c.dodge}</small></div>
+        </button>`;
+    }).join('');
+    const order = picks.map((k, i) => `<li>
+        <span>${i + 1}. ${CLASSES[k].icon} ${CLASSES[k].name}</span>
+        <span>
+          <button onclick="moveClass(${ti},${i},-1)" ${i === 0 ? 'disabled' : ''}>▲</button>
+          <button onclick="moveClass(${ti},${i},1)" ${i === picks.length - 1 ? 'disabled' : ''}>▼</button>
+          <button onclick="toggleClass(${ti},'${k}')">✕</button>
+        </span></li>`).join('');
+
+    el.innerHTML = `<h2>Gracz ${ti + 1}</h2>
+      <input type="text" value="${esc(s.name)}" maxlength="16" placeholder="Nazwa gracza"
+        oninput="setupState.sides[${ti}].name=this.value||'Gracz ${ti + 1}'">
+      <p class="muted">Wybrano ${picks.length}/4. Kolejność poniżej = pozycje (1 = pierwsza linia).</p>
+      <div class="class-grid">${grid}</div>
+      <h3>Ustawienie drużyny</h3>
+      <ol class="order">${order || '<li class="muted">Brak wybranych klas</li>'}</ol>`;
+  });
+  $('start-btn').disabled = !setupState.sides.every(s => s.picks.length === 4);
+}
+
+function toggleClass(ti, key) {
+  const p = setupState.sides[ti].picks;
+  const i = p.indexOf(key);
+  if (i >= 0) p.splice(i, 1);
+  else if (p.length < 4) p.push(key);
+  renderSetup();
+}
+
+function moveClass(ti, i, d) {
+  const p = setupState.sides[ti].picks;
+  const j = i + d;
+  if (j < 0 || j >= p.length) return;
+  [p[i], p[j]] = [p[j], p[i]];
+  renderSetup();
+}
+
+function backToSetup() {
+  stopTimer();
+  G = null;
+  $('winner').classList.add('hidden');
+  $('battle').classList.add('hidden');
+  $('setup').classList.remove('hidden');
+  renderSetup();
+}
+
+/* =========================================================
+   START
+   ========================================================= */
+$('start-btn').onclick = startGame;
+$('menu-btn').onclick = backToSetup;
+$('again-btn').onclick = backToSetup;
+renderSetup();
+
+</script>
+</body>
+</html>

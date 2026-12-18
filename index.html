@@ -1,0 +1,1441 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Piotr Idźczak</title>
+<meta name="description" content="Strona autorska Piotra Idźczaka: groza, opowiadania, prototypy.">
+<meta name="theme-color" content="#030712">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ctext y='13' font-size='13' fill='%2338bdf8'%3E%3E_%3C/text%3E%3C/svg%3E">
+<style>
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none !important}
+:root{
+  --bg:#030712;--bar:rgba(3,7,18,.92);--panel:rgba(10,16,30,.86);--surface:#020617;--dlg:#050b18;
+  --line:#1e293b;--text:#cbd5e1;--heading:#f1f5f9;--muted:#7c8aa0;
+  --accent:#38bdf8;--rgb:56,189,248;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  --serif:Georgia,"Times New Roman",serif;
+  --display:var(--mono);
+  --body:var(--sans);
+}
+body[data-theme="start"]{--accent:#38bdf8;--rgb:56,189,248}
+body[data-theme="watcher"]{--accent:#2dd4bf;--rgb:45,212,191}
+body[data-theme="library"]{--accent:#e8c07d;--rgb:232,192,125}
+body[data-theme="code"]{--accent:#a3e635;--rgb:163,230,53}
+body[data-theme="archive"]{--accent:#fb7185;--rgb:251,113,133}
+body[data-theme="prototypy"]{--accent:#d6a86b;--rgb:214,168,107}
+body[data-theme="dziennik"]{--accent:#94a3b8;--rgb:148,163,184}
+.related{margin-top:16px;flex-wrap:wrap}
+
+/* Wygląd (przełącznik w topbarze). Reguły po motywach zakładek, więc nadpisują akcent. */
+body[data-skin="raw"]{--bg:#000;--bar:#000;--panel:#0a0a0a;--surface:#000;--dlg:#000;--line:#f5f5f0;--text:#f5f5f0;--heading:#f5f5f0;--muted:#b4b4ab;--accent:#facc15;--rgb:250,204,21;--display:"Arial Black","Helvetica Neue",Arial,sans-serif;--body:"Helvetica Neue",Arial,sans-serif}
+body[data-skin="raw"] h1{text-transform:uppercase;letter-spacing:-.03em;line-height:.95;font-weight:900}
+body[data-skin="raw"] h2,body[data-skin="raw"] h3{font-family:var(--display);text-transform:uppercase;letter-spacing:-.01em}
+body[data-skin="raw"] .card,body[data-skin="raw"] .tile,body[data-skin="raw"] dialog{border-width:2px;border-radius:0}
+body[data-skin="raw"] .btn,body[data-skin="raw"] .filters button,body[data-skin="raw"] #nav button,body[data-skin="raw"] .ctl,body[data-skin="raw"] .chip,body[data-skin="raw"] .thumb,body[data-skin="raw"] .slot{border-radius:0}
+body[data-skin="raw"] .btn,body[data-skin="raw"] .ctl,body[data-skin="raw"] #nav button,body[data-skin="raw"] .filters button{border-width:2px}
+body[data-skin="raw"] .btn.solid,body[data-skin="raw"] .filters button[aria-pressed="true"],body[data-skin="raw"] #nav button[aria-current="page"]{color:#000}
+body[data-skin="raw"]::after,body[data-skin="reader"]::after{display:none}
+body[data-skin="raw"] #matrix,body[data-skin="reader"] #matrix{display:none}
+body[data-skin="reader"]{--bg:#1b1914;--bar:rgba(27,25,20,.96);--panel:#22201a;--surface:#1b1914;--dlg:#22201a;--line:#3a362c;--text:#d9d1bf;--heading:#efe7d4;--muted:#948c7a;--accent:#c9b38a;--rgb:201,179,138;--display:var(--serif);--body:var(--serif)}
+body[data-skin="reader"] h1{font-weight:400}
+body[data-skin="reader"] .entry-text p{font-size:17px;line-height:1.8}
+
+/* Przełącznik wyglądu */
+.skins{display:flex;gap:4px}
+.skins [data-skin][aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--body);line-height:1.55;overflow-x:hidden;transition:background-color .4s}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:50;background:repeating-linear-gradient(to bottom,rgba(255,255,255,.025) 0 1px,transparent 1px 3px)}
+#matrix{position:fixed;inset:0;width:100vw;height:100vh;z-index:0;opacity:.2;pointer-events:none}
+body.matrix-off #matrix{display:none}
+a{color:var(--accent)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* Topbar i nawigacja */
+.topbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding:10px 16px;background:var(--bar);border-bottom:1px solid rgba(var(--rgb),.3)}
+.brand{font-family:var(--mono);font-weight:700;letter-spacing:.08em;color:var(--accent);text-decoration:none;white-space:nowrap}
+.cursor{animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+#nav{display:flex;gap:6px;overflow-x:auto;max-width:100%;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#nav::-webkit-scrollbar{display:none}
+#nav button,.ctl{font-family:var(--mono);font-size:.82rem;background:transparent;border:1px solid var(--line);color:var(--text);padding:6px 10px;border-radius:6px;cursor:pointer;white-space:nowrap;transition:border-color .2s,color .2s,background .2s}
+#nav button:hover,.ctl:hover{border-color:var(--accent);color:var(--accent)}
+#nav button[aria-current="page"]{background:var(--accent);border-color:var(--accent);color:#030712}
+.controls{display:flex;gap:6px}
+
+/* Układ */
+main{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:28px 16px 72px}
+h1{font-family:var(--display);color:var(--accent);font-size:clamp(1.6rem,4.5vw,2.5rem);letter-spacing:.02em;margin:0 0 10px;line-height:1.2}
+h2{font-size:1.25rem;margin:0 0 8px;color:var(--heading)}
+h2.sub{font-family:var(--mono);color:var(--accent);margin:34px 0 14px;font-size:1rem;letter-spacing:.06em;text-transform:uppercase}
+h3{margin:0;font-size:1.05rem;color:var(--heading)}
+p{margin:0 0 12px}
+.lead{color:var(--muted)}
+.kicker{font-family:var(--mono);color:var(--accent);font-size:.9rem;margin:0 0 6px}
+.hero{padding:24px 0 8px;border-bottom:1px solid rgba(var(--rgb),.2);margin-bottom:26px}
+.hero #hero-intro{max-width:62ch;font-size:1.05rem}
+.actions,.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.row.between{justify-content:space-between}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.stack{display:flex;flex-direction:column;gap:14px}
+.empty{color:var(--muted);font-family:var(--mono);font-size:.9rem}
+.err{color:#fda4af;font-family:var(--mono);font-size:.85rem;min-height:1.2em}
+
+/* Przyciski, chipy, filtry */
+.btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:.9rem;background:transparent;border:1px solid var(--accent);color:var(--accent);padding:10px 16px;border-radius:8px;cursor:pointer;text-decoration:none;transition:background .2s,transform .15s}
+.btn:hover{background:rgba(var(--rgb),.12)}
+.btn:active{transform:translateY(1px)}
+.btn.solid{background:var(--accent);color:#030712}
+.btn.solid:hover{background:var(--accent);filter:brightness(1.12)}
+.btn.small{padding:6px 11px;font-size:.82rem}
+.chip{display:inline-block;font-family:var(--mono);font-size:.72rem;border:1px solid rgba(var(--rgb),.55);color:var(--accent);padding:2px 9px;border-radius:999px;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0 8px}
+.filters button{font-family:var(--mono);font-size:.85rem;background:transparent;border:1px solid var(--line);color:var(--text);padding:7px 12px;border-radius:999px;cursor:pointer}
+.filters button:hover{border-color:var(--accent)}
+.filters button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#030712}
+
+/* Start */
+.tile{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:var(--panel);border:1px solid rgba(var(--rgb),.25);border-radius:12px;padding:16px;cursor:pointer;color:var(--text);transition:border-color .2s}
+.tile:hover{border-color:var(--accent)}
+.tile strong{color:var(--heading);font-size:1.05rem}
+.tile span:not(.num){color:var(--muted);font-size:.9rem}
+
+/* Karty i miniatury */
+.card{background:var(--panel);border:1px solid rgba(var(--rgb),.25);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.card-head{display:flex;gap:10px;align-items:baseline}
+.num{font-family:var(--mono);color:var(--accent);font-size:.85rem}
+.sub-t{color:var(--muted);font-size:.9rem;margin:-4px 0 0}
+.thumb{aspect-ratio:16/9;border-radius:8px;overflow:hidden;background:var(--surface);position:relative}
+.thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.slot{position:absolute;inset:0;display:grid;place-items:center;padding:10px;text-align:center;font-family:var(--mono);font-size:.8rem;color:var(--accent);border:1px dashed rgba(var(--rgb),.45);background:repeating-linear-gradient(45deg,rgba(var(--rgb),.07) 0 10px,transparent 10px 20px),var(--surface);box-sizing:border-box}
+.slot.big{position:relative;inset:auto;aspect-ratio:16/9;min-height:160px}
+.meta{font-family:var(--mono);font-size:.8rem;color:var(--muted);margin:0}
+.entry-text p{color:#b6c2d4}
+
+/* Watcher */
+.hub-row{display:flex;flex-wrap:wrap;gap:14px 22px;align-items:center;margin:18px 0 26px}
+.avatar{display:block;width:min(240px,60vw);aspect-ratio:1;object-fit:cover;border:1px solid var(--line);margin:0 0 18px}
+.avatar[hidden]{display:none}
+.social a{font-family:var(--mono);font-size:.88rem;color:var(--text);text-decoration:none}
+.social a:hover{color:var(--accent)}
+.social a+a::before{content:"· ";color:var(--muted)}
+#watcher-cards{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.card-head h3{font-family:var(--mono)}
+
+/* Biblioteka */
+.shelf{margin-top:30px}
+.shelf>.lead{margin:0 0 14px}
+.shelf .btn{margin-bottom:4px}
+.books{margin-top:14px}
+.books .thumb{aspect-ratio:2/3}
+
+/* Dialogi */
+dialog{background:var(--dlg);color:var(--text);border:1px solid var(--accent);border-radius:14px;padding:0;width:min(880px,94vw);max-height:90vh;overflow:auto;box-shadow:0 0 0 1px rgba(var(--rgb),.2),0 20px 60px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(3,7,18,.85);backdrop-filter:blur(3px)}
+.dlg-inner{padding:20px}
+.reader-bar{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}
+.reader-bar h2{margin:6px 0 0}
+.reader-body p{font-family:var(--serif);font-size:var(--fs,18px);line-height:1.75;color:var(--text)}
+.reader.sepia{background:#f4ecd8;color:#2b2118;border-radius:10px}
+.reader.sepia .reader-bar{border-color:#c9b98f}
+.reader.sepia h2,.reader.sepia .reader-body p,.reader.sepia .empty{color:#2b2118}
+.reader.sepia .btn{color:#2b2118;border-color:#2b2118}
+.reader.sepia .btn.solid{background:#2b2118;color:#f4ecd8}
+.reader.sepia .chip{color:#2b2118;border-color:#2b2118}
+.reader .shelf-cta{margin-top:18px}
+.media-wrap{margin:8px 0 14px}
+.media-wrap video,.media-wrap img{width:100%;max-height:70vh;display:block;border-radius:8px;background:#000;object-fit:contain}
+.media-dlg>header{margin-bottom:10px}
+.key-form label{display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:.85rem;color:var(--muted);margin:14px 0 6px}
+.key-form input{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px;color:var(--text)}
+
+/* Archiwum i formularz */
+.locked{align-items:flex-start;max-width:520px}
+.admin{margin-top:34px}
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.form label{display:flex;flex-direction:column;gap:6px;font-family:var(--mono);font-size:.82rem;color:var(--muted)}
+.form .wide{grid-column:1/-1}
+.form input,.form select,.form textarea{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:9px 10px;color:var(--text);font-family:var(--sans);font-size:.95rem}
+.form input:focus,.form select:focus,.form textarea:focus{outline:none;border-color:var(--accent)}
+#admin-status{font-family:var(--mono);font-size:.85rem;min-height:1.4em;color:var(--accent)}
+
+/* Boot */
+.boot{position:fixed;inset:0;z-index:100;background:var(--bg);display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:18px;padding:24px;font-family:var(--mono);color:var(--accent)}
+.boot pre{margin:0;white-space:pre-wrap;font-size:clamp(.95rem,2.6vw,1.2rem);line-height:1.6;min-height:9em;max-width:70ch}
+.boot-hint{color:var(--muted);font-size:.8rem;margin:0}
+
+/* Stopka */
+.site-footer{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:space-between;padding:20px 16px 28px;border-top:1px solid var(--line);color:var(--muted);font-family:var(--mono);font-size:.82rem;max-width:1100px;margin:0 auto}
+.site-footer .social a{color:var(--text)}
+
+/* Mobile */
+@media (max-width:640px){
+  .topbar{padding:8px 12px;flex-direction:column;align-items:stretch}
+  .controls{order:2;justify-content:flex-end}
+  #nav{order:3}
+  main{padding:20px 12px 56px}
+  .grid,#watcher-cards{grid-template-columns:1fr}
+  body::after{display:none}
+  dialog::backdrop{backdrop-filter:none}
+  .reader-body p{font-size:min(var(--fs,18px),20px)}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  body::after{display:none}
+}
+</style>
+<noscript><style>.boot{display:none !important}</style></noscript>
+</head>
+<body data-theme="start" data-skin="hud">
+<canvas id="matrix" aria-hidden="true"></canvas>
+
+<div id="boot" class="boot" role="dialog" aria-modal="true" aria-label="Ekran startowy">
+  <pre id="boot-log" aria-live="polite"></pre>
+  <button type="button" class="btn" id="boot-skip">Pomiń</button>
+  <p class="boot-hint">Enter, spacja lub Esc też pomijają.</p>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#start">PIOTR IDŹCZAK<span class="cursor">_</span></a>
+  <nav id="nav" aria-label="Główna nawigacja">
+    <button type="button" data-tab="start">Start</button>
+    <button type="button" data-tab="watcher">The Watcher Innsmouth</button>
+    <button type="button" data-tab="library">Biblioteka</button>
+    <button type="button" data-tab="prototypy">Prototypy</button>
+    <button type="button" data-tab="dziennik">Dziennik</button>
+    <button type="button" data-tab="code">CODE</button>
+    <button type="button" data-tab="archive">Archiwum</button>
+  </nav>
+  <div class="controls">
+    <div class="skins" role="group" aria-label="Wygląd strony">
+      <button type="button" class="ctl" data-skin="hud" aria-pressed="true" title="Dark Editorial / HUD">Dark</button>
+      <button type="button" class="ctl" data-skin="raw" aria-pressed="false">Raw</button>
+      <button type="button" class="ctl" data-skin="reader" aria-pressed="false">Czytnik</button>
+    </div>
+    <button type="button" class="ctl" id="audio-toggle" aria-pressed="false">♪ wył.</button>
+    <button type="button" class="ctl" id="matrix-toggle" aria-pressed="true">Matrix: wł.</button>
+  </div>
+</header>
+
+<main id="app">
+
+  <section class="tab" data-tab="start" id="tab-start">
+    <div class="hero">
+      <p class="kicker">&gt; whoami</p>
+      <img class="avatar" id="hero-avatar" alt="" hidden>
+      <h1 id="hero-name">Piotr Idźczak</h1>
+      <p class="lead" id="hero-tagline"></p>
+      <p id="hero-intro"></p>
+      <div class="actions">
+        <button type="button" class="btn solid" data-go="watcher">The Watcher Innsmouth</button>
+        <button type="button" class="btn" data-go="library">Biblioteka</button>
+        <button type="button" class="btn" data-go="code">CODE</button>
+      </div>
+    </div>
+    <div class="grid" id="start-sections">
+      <button type="button" class="tile" data-go="watcher"><span class="num">01</span><strong>The Watcher Innsmouth</strong><span>Klip, mapa, kadr i notatka.</span></button>
+      <button type="button" class="tile" data-go="library"><span class="num">02</span><strong>Biblioteka</strong><span>Opowiadania autorskie i regał Lovecrafta.</span></button>
+      <button type="button" class="tile" data-go="prototypy"><span class="num">03</span><strong>Prototypy</strong><span>Gry w wersjach roboczych.</span></button>
+      <button type="button" class="tile" data-go="dziennik"><span class="num">04</span><strong>Dziennik autora</strong><span>Co się dzieje w projektach.</span></button>
+      <button type="button" class="tile" data-go="code"><span class="num">05</span><strong>CODE</strong><span>Zwiastuny i prototypy.</span></button>
+      <button type="button" class="tile" data-go="archive"><span class="num">06</span><strong>Archiwum</strong><span>Dostęp po kluczu.</span></button>
+    </div>
+  </section>
+
+  <section class="tab" data-tab="watcher" id="tab-watcher" hidden>
+    <h1 id="watcher-title">The Watcher Innsmouth</h1>
+    <p class="lead" id="watcher-intro"></p>
+    <div class="hub-row">
+      <a class="btn solid" id="watcher-hub" href="#">Przejdź do zewnętrznego huba</a>
+      <div class="social" id="watcher-social"></div>
+    </div>
+    <div class="grid" id="watcher-cards"></div>
+  </section>
+
+  <section class="tab" data-tab="library" id="tab-library" hidden>
+    <h1 id="library-title">Biblioteka</h1>
+    <div class="filters" role="group" aria-label="Filtr regałów">
+      <button type="button" data-filter="all" aria-pressed="true">Wszystko</button>
+      <button type="button" data-filter="autorskie" aria-pressed="false">Autorskie</button>
+      <button type="button" data-filter="lovecraft" aria-pressed="false">Regał Lovecrafta</button>
+    </div>
+    <div id="library-body"></div>
+  </section>
+
+  <section class="tab" data-tab="prototypy" id="tab-prototypy" hidden>
+    <h1 id="prototypy-title">Prototypy</h1>
+    <p class="lead" id="prototypy-intro"></p>
+    <div id="prototypy-list"></div>
+  </section>
+
+  <section class="tab" data-tab="dziennik" id="tab-dziennik" hidden>
+    <h1 id="dziennik-title">Dziennik autora</h1>
+    <p class="lead" id="dziennik-intro"></p>
+    <div class="stack" id="dziennik-list"></div>
+  </section>
+
+  <section class="tab" data-tab="code" id="tab-code" hidden>
+    <h1 id="code-title">CODE</h1>
+    <p class="lead" id="code-intro"></p>
+    <div class="filters" role="group" aria-label="Filtr tagów">
+      <button type="button" data-filter="all" aria-pressed="true">Wszystko</button>
+      <button type="button" data-filter="teaser" aria-pressed="false">Teaser</button>
+      <button type="button" data-filter="prototyp" aria-pressed="false">Prototyp</button>
+      <button type="button" data-filter="wip" aria-pressed="false">WIP</button>
+    </div>
+    <h2 class="sub">Zwiastuny</h2>
+    <div class="grid" id="code-teasers"></div>
+    <h2 class="sub">Prototypy</h2>
+    <div class="grid" id="code-protos"></div>
+  </section>
+
+  <section class="tab" data-tab="archive" id="tab-archive" hidden>
+    <h1 id="archive-title">Archiwum</h1>
+    <p class="lead" id="archive-intro"></p>
+    <div id="archive-body"></div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <span id="footer-name">© Piotr Idźczak</span>
+  <span class="social" id="footer-social"></span>
+</footer>
+
+<dialog id="dlg" aria-label="Okno podglądu"></dialog>
+
+<!-- DEFAULT_MANIFEST: wbudowany fallback, identyczny z data/manifest.json. Używany, gdy strona otwarta jest z dysku (file://) albo manifest nie daje się wczytać. -->
+<script>
+window.DEFAULT_MANIFEST = {
+  "version": 1,
+  "site": {
+    "name": "Piotr Idźczak",
+    "tagline": "Autor i twórca",
+    "intro": "Autor i twórca. 2000. Pisze od 2018 roku, literatura grozy, proza, opowieści niesamowite. Od dłuższego czasu w kilku projektach, kodowanie, gaming&lore build. Piłka ⚽️ · Geopolityka 🌍 · Historia 🏰",
+    "hub": "#",
+    "hubLabel": "Przejdź do zewnętrznego huba",
+    "social": [
+      {
+        "label": "Facebook",
+        "url": "#"
+      },
+      {
+        "label": "Instagram",
+        "url": "#"
+      },
+      {
+        "label": "YouTube",
+        "url": "#"
+      }
+    ],
+    "avatar": {
+      "src": "assets/img/avatar.jpg",
+      "alt": "Awatar Piotra Idźczaka",
+      "placeholder": false
+    }
+  },
+  "audio": {
+    "file": "assets/audio/ambient.mp3",
+    "present": false,
+    "volume": 0.2
+  },
+  "watcher": {
+    "title": "The Watcher Innsmouth",
+    "intro": "Audio-visual projekt. Zwiastun I części miniserialu oraz plansza wstępna strony. W trakcie prac.",
+    "cards": [
+      {
+        "id": "klip",
+        "num": "01",
+        "title": "KLIP",
+        "subtitle": "Wprowadzenie",
+        "text": "Zwiastun I części miniserialu The Watcher Innsmouth. W trakcie prac.",
+        "media": {
+          "type": "video",
+          "src": "assets/video/watcher/innsmouth-zwiastun-miniserial-i.mp4",
+          "poster": "assets/img/watcher/klip-poster.jpg"
+        },
+        "placeholder": false
+      },
+      {
+        "id": "mapa",
+        "num": "02",
+        "title": "MAPA",
+        "subtitle": "Powiązania",
+        "text": "Wizualizacja interaktywnej mapy miasta. W trakcie prac.",
+        "media": {
+          "type": "image",
+          "src": "assets/img/watcher/mapa-atlas.jpg",
+          "poster": null
+        },
+        "placeholder": false
+      },
+      {
+        "id": "kadr",
+        "num": "03",
+        "title": "KADR",
+        "subtitle": "Kadr",
+        "text": "Plansza wstępna strony.",
+        "media": {
+          "type": "image",
+          "src": "assets/img/watcher/kadr-panorama.jpg",
+          "poster": null
+        },
+        "placeholder": false
+      },
+      {
+        "id": "zapis",
+        "num": "04",
+        "title": "ZAPIS",
+        "subtitle": "Notatka",
+        "text": "W trakcie budowy.",
+        "media": {
+          "type": "image",
+          "src": null,
+          "poster": null
+        },
+        "placeholder": true
+      }
+    ]
+  },
+  "library": {
+    "title": "Biblioteka",
+    "offer": {
+      "label": "Zobacz ofertę zbioru",
+      "url": "https://www.naffy.io/pokoj-cieni/piotr-idzczak-deus-otiosus-zbior-opowiadan-grozy-wdg"
+    },
+    "items": [
+      {
+        "id": "deus-otiosus",
+        "shelf": "autorskie",
+        "title": "Deus Otiosus",
+        "year": "",
+        "note": "Zbiór opowiadań grozy",
+        "excerpt": "Jest to zbiór wybranych opowiadań napisanych w różnym okresie. Każde z dziewięciu opowiadań stanowi osobną historię, lecz wszystkie razem budują gęstą atmosferę niepewności, narastającego napięcia i cichego lęku, który nie znika wraz z ostatnią stroną.",
+        "cover": {
+          "src": "assets/img/library/deus-otiosus-cover.jpg"
+        },
+        "placeholder": false
+      },
+      {
+        "id": "lov-wip",
+        "shelf": "lovecraft",
+        "title": "Pozycje w trakcie budowy",
+        "year": "",
+        "source": "",
+        "translation": "",
+        "excerpt": "",
+        "cover": {
+          "src": null
+        },
+        "placeholder": true
+      }
+    ]
+  },
+  "code": {
+    "title": "CODE",
+    "intro": "Zwiastun i klip z gry Kodeks oraz krótki opis projektu. Materiały w trakcie budowy.",
+    "items": [
+      {
+        "id": "t1",
+        "type": "teaser",
+        "kind": "video",
+        "title": "Zwiastun Kodeksu",
+        "desc": "Krótki zwiastun gry Kodeks. Materiał w trakcie budowy.",
+        "src": "assets/video/code/kodeks-zwiastun.mp4",
+        "poster": "assets/img/code/kodeks-zwiastun-poster.jpg",
+        "placeholder": false
+      },
+      {
+        "id": "t2",
+        "type": "teaser",
+        "kind": "video",
+        "title": "Klip z rozgrywki",
+        "desc": "Drugi klip z gry Kodeks.",
+        "src": "assets/video/code/kodeks-klip.mp4",
+        "poster": "assets/img/code/kodeks-klip-poster.jpg",
+        "placeholder": false
+      },
+      {
+        "id": "p1",
+        "type": "wip",
+        "kind": "image",
+        "title": "Kodeks",
+        "desc": "Gra Kodeks łączy lore o śnie, szyfrach i kodach z walką w stylu hack and slash. Projekt w trakcie budowy.",
+        "src": "assets/img/code/kodeks-screen.jpg",
+        "poster": "assets/img/code/kodeks-screen.jpg",
+        "link": "#",
+        "placeholder": false
+      }
+    ]
+  },
+  "archive": {
+    "title": "Archiwum",
+    "intro": "Materiały archiwalne. Dostęp po podaniu klucza.",
+    "key": "archiwum",
+    "items": [
+      {
+        "id": "r1",
+        "year": "2025",
+        "title": "Wpis archiwalny 1",
+        "text": "Treść wpisu do podmiany."
+      }
+    ]
+  },
+  "dziennik": {
+    "title": "Dziennik autora",
+    "intro": "Co się dzieje w projektach. Nowe wpisy dopisuję w miarę postępów.",
+    "items": [
+      {
+        "id": "d-2",
+        "date": "2026-12-18",
+        "tag": "Strona",
+        "title": "Pierwsza wersja strony",
+        "text": "Strona autorska działa jako prototyp: Start, The Watcher Innsmouth, Biblioteka z czytnikiem, Prototypy, Dziennik, CODE i Archiwum."
+      },
+      {
+        "id": "d-1",
+        "date": "2026-12",
+        "tag": "Publikacja",
+        "title": "Deus Otiosus w ofercie",
+        "text": "Zbiór opowiadań grozy jest dostępny w ofercie. Link znajdziesz w Bibliotece."
+      }
+    ]
+  },
+  "prototypy": {
+    "title": "Prototypy",
+    "intro": "Gry w wersjach roboczych. Każdy wpis otwiera się w oknie, a gra uruchamia się w przeglądarce.",
+    "items": [
+      {
+        "id": "czarny-atrament-02",
+        "kind": "Prototyp",
+        "status": "Wersja 0.2",
+        "title": "Czarny Atrament – prototyp 0.2",
+        "summary": "Wczesna wersja: siedem pomieszczeń, skradanie się, szafki i zapis przy kałamarzu.",
+        "text": "Prototyp w przeglądarce. Siedem pomieszczeń, ukrywanie się w szafkach, latarka z ograniczoną baterią, klucze, zwoje i zapis przy kałamarzu.\n\nTekst gry jest po polsku.",
+        "link": "assets/games/czarny-atrament-0.2.html",
+        "related": [
+          "czarny-atrament-10"
+        ]
+      },
+      {
+        "id": "czarny-atrament-10",
+        "kind": "Prototyp",
+        "status": "Wersja 1.0",
+        "title": "Czarny Atrament 1.0",
+        "summary": "Dopracowana wersja: ekran startowy, pauza, ustawienia, język PL/EN i samouczek.",
+        "text": "Ta sama mapa i mechanika co w wersji 0.2, z ekranem startowym, pauzą, napisami końcowymi, ustawieniami dźwięku i języka oraz samouczkiem.\n\nDźwięki są generowane w przeglądarce, bez plików zewnętrznych.",
+        "link": "assets/games/czarny-atrament-1.0.html",
+        "related": [
+          "czarny-atrament-02"
+        ]
+      },
+      {
+        "id": "butchers-circus",
+        "kind": "Prototyp",
+        "status": "PvP, prototyp",
+        "title": "Butcher's Circus – Arena 4 na 4",
+        "summary": "Turowa walka dwóch drużyn po cztery postacie z sześciu klas.",
+        "text": "Prototyp walki PvP w przeglądarce. Każdy gracz wybiera cztery z sześciu klas i ustawia je w szeregu.\n\nTura trwa 30 sekund, a limit to 15 rund, po których liczą się punkty. Gra ma Death's Door i stres, który może prowadzić do Affliction.",
+        "link": "assets/games/butchers-circus-pvp.html",
+        "related": []
+      }
+    ]
+  }
+};
+</script>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ===== Stałe i narzędzia ===== */
+  const TABS = ['start', 'watcher', 'library', 'prototypy', 'dziennik', 'code', 'archive'];
+  const TAB_TITLES = { start: 'Start', watcher: 'The Watcher Innsmouth', library: 'Biblioteka', prototypy: 'Prototypy', dziennik: 'Dziennik autora', code: 'CODE', archive: 'Archiwum' };
+  const CODE_LABELS = { teaser: 'Teaser', prototyp: 'Prototyp', wip: 'WIP' };
+  const SKINS = ['hud', 'raw', 'reader'];
+  const MATRIX_CHARS = '01{}[]<>/\\#*+=-:;.ΞΩΨ';
+  const reduceMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const isMobile = () => matchMedia('(max-width: 640px), (pointer: coarse)').matches;
+
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const ext = (url) => (/^https?:\/\//i.test(String(url || '')) ? ' target="_blank" rel="noopener noreferrer"' : '');
+  const paras = (txt) => (Array.isArray(txt) ? txt : String(txt ?? '').split(/\n\s*\n/)).filter(Boolean).map((p) => `<p>${esc(p)}</p>`).join('');
+  const debounce = (fn, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; };
+
+  const store = {
+    get(k, d = null) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* tryb prywatny: pomijamy */ } },
+    sget(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } },
+    sset(k, v) { try { sessionStorage.setItem(k, v); } catch (e) { /* pomijamy */ } },
+  };
+
+  const FALLBACK = window.DEFAULT_MANIFEST;
+
+  const state = {
+    manifest: null,
+    tab: 'start',
+    booting: true,
+    modalOpen: false,
+    readerOpen: false,
+    filters: { library: 'all', code: 'all' },
+    reader: { size: 18, sepia: false },
+    unlocked: store.sget('archive-unlocked') === '1',
+  };
+
+  /* ===== Manifest ===== */
+  function normalize(m) {
+    const base = clone(FALLBACK);
+    if (!m || typeof m !== 'object') return base;
+    const out = { ...base, ...m };
+    for (const k of Object.keys(base)) {
+      if (base[k] && typeof base[k] === 'object' && !Array.isArray(base[k])) {
+        const src = m[k] && typeof m[k] === 'object' ? m[k] : {};
+        out[k] = { ...base[k], ...src };
+      }
+    }
+    out.watcher.cards = Array.isArray(out.watcher.cards) ? out.watcher.cards : base.watcher.cards;
+    ['library', 'code', 'archive', 'prototypy', 'dziennik'].forEach((k) => {
+      out[k].items = Array.isArray(out[k].items) ? out[k].items : [];
+    });
+    return out;
+  }
+
+  async function loadManifest() {
+    if (location.protocol === 'file:') return normalize(clone(FALLBACK));
+    try {
+      const res = await fetch('data/manifest.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return normalize(await res.json());
+    } catch (err) {
+      console.info('Manifest: używam wbudowanego fallbacku.', err.message);
+      return normalize(clone(FALLBACK));
+    }
+  }
+
+  /* ===== Placeholdery i media ===== */
+  function slotHTML(label) {
+    return `<div class="slot" role="img" aria-label="${esc('Miejsce na: ' + label)}"><span>${esc(label)}</span></div>`;
+  }
+  function slotEl(label) {
+    const t = document.createElement('template');
+    t.innerHTML = slotHTML(label).trim();
+    return t.content.firstElementChild;
+  }
+  // media: { src, poster, kind, placeholder } – bez src (albo przy placeholder) renderuje kafel zastępczy
+  function thumbHTML(media, label) {
+    const img = media.poster || (media.kind !== 'video' ? media.src : '');
+    if (media.placeholder || !img) return slotHTML(label);
+    return `<img src="${esc(img)}" alt="${esc(label)}" loading="lazy" decoding="async" data-fallback="${esc(label)}">`;
+  }
+  // Gdy obraz się nie wczyta, zamieniamy go na kafel zamiast pokazywać zepsutą ikonę
+  function wireFallbacks(root) {
+    root.querySelectorAll('img[data-fallback]').forEach((img) => {
+      const swap = () => img.replaceWith(slotEl(img.dataset.fallback));
+      if (img.complete && img.naturalWidth === 0 && img.getAttribute('src')) { swap(); return; }
+      img.addEventListener('error', swap, { once: true });
+    });
+  }
+  function socialHTML(list) {
+    return (list || []).map((s) => `<a href="${esc(s.url)}"${ext(s.url)}>${esc(s.label)}</a>`).join('');
+  }
+
+  /* ===== Renderowanie ===== */
+  function renderStart(m) {
+    $('#hero-name').textContent = m.site.name || 'Piotr Idźczak';
+    $('#hero-tagline').textContent = m.site.tagline || '';
+    $('#hero-intro').textContent = m.site.intro || '';
+    const av = $('#hero-avatar');
+    const a = m.site.avatar;
+    if (a && a.src && !a.placeholder) {
+      av.onerror = () => { av.hidden = true; };
+      av.alt = a.alt || '';
+      av.src = a.src;
+      av.hidden = false;
+    } else { av.hidden = true; }
+  }
+
+  function renderWatcher(m) {
+    const w = m.watcher;
+    $('#watcher-title').textContent = w.title || 'The Watcher Innsmouth';
+    $('#watcher-intro').textContent = w.intro || '';
+    const hub = $('#watcher-hub');
+    const url = m.site.hub || '#';
+    hub.href = url;
+    if (/^https?:\/\//i.test(url)) { hub.target = '_blank'; hub.rel = 'noopener noreferrer'; }
+    else { hub.removeAttribute('target'); hub.removeAttribute('rel'); }
+    hub.textContent = '↗ ' + (m.site.hubLabel || 'Przejdź do zewnętrznego huba');
+    $('#watcher-social').innerHTML = socialHTML(m.site.social);
+    const cards = $('#watcher-cards');
+    cards.innerHTML = w.cards.map((c) => {
+      const label = `${c.num || ''} ${c.title || ''}`.trim();
+      const media = { src: c.media?.src, poster: c.media?.poster, kind: c.media?.type, placeholder: c.placeholder };
+      return `<article class="card">
+        <div class="thumb">${thumbHTML(media, label)}</div>
+        <div class="card-head"><span class="num">${esc(c.num)}</span><h3>${esc(c.title)}</h3></div>
+        <p class="sub-t">${esc(c.subtitle)}</p>
+        <p>${esc(c.text)}</p>
+        <div class="row"><button type="button" class="btn small" data-media="watcher" data-id="${esc(c.id)}">Otwórz</button></div>
+      </article>`;
+    }).join('');
+    wireFallbacks(cards);
+  }
+
+  function bookHTML(i) {
+    const meta = i.shelf === 'lovecraft'
+      ? [i.year, i.source, i.translation]
+      : [i.year, i.note];
+    const label = i.title;
+    return `<article class="card">
+      <div class="thumb">${thumbHTML({ src: i.cover?.src, kind: 'image', placeholder: i.placeholder }, label)}</div>
+      <h3>${esc(i.title)}</h3>
+      <p class="meta">${meta.filter(Boolean).map((x) => esc(x)).join(' · ')}</p>
+      <div class="row"><button type="button" class="btn small" data-read="${esc(i.id)}">Czytaj</button></div>
+    </article>`;
+  }
+
+  function shelfHTML(shelf, L) {
+    const items = L.items.filter((i) => i.shelf === shelf);
+    const isAuth = shelf === 'autorskie';
+    const head = isAuth
+      ? `<p class="lead">Opowiadania autorskie. Okładka i grafika otwierająca do podmiany.</p>
+         <a class="btn solid" href="${esc(L.offer?.url || '#')}"${ext(L.offer?.url)}>${esc(L.offer?.label || 'Zobacz ofertę zbioru')}</a>`
+      : '<p class="lead">Kuratorska półka: przy każdym utworze rok pierwodruku, źródło i dopisek o przekładzie.</p>';
+    const body = items.length ? items.map(bookHTML).join('') : '<p class="empty">Brak pozycji na tym regale.</p>';
+    return `<section class="shelf" aria-labelledby="shelf-${shelf}">
+      <h2 id="shelf-${shelf}">${isAuth ? 'Autorskie' : 'Regał Lovecrafta'}</h2>
+      ${head}
+      <div class="grid books">${body}</div>
+    </section>`;
+  }
+
+  function renderLibrary(m) {
+    $('#library-title').textContent = m.library.title || 'Biblioteka';
+    const f = state.filters.library;
+    const shelves = f === 'all' ? ['autorskie', 'lovecraft'] : [f];
+    const body = $('#library-body');
+    body.innerHTML = shelves.map((s) => shelfHTML(s, m.library)).join('');
+    wireFallbacks(body);
+  }
+
+  function teaserHTML(i) {
+    const media = { src: i.src, poster: i.poster, kind: i.kind, placeholder: i.placeholder };
+    return `<article class="card">
+      <div class="thumb">${thumbHTML(media, i.title)}</div>
+      <div class="row between"><h3>${esc(i.title)}</h3><span class="chip">${esc(CODE_LABELS[i.type] || i.type)}</span></div>
+      <p class="sub-t">${esc(i.desc)}</p>
+      <div class="row"><button type="button" class="btn small" data-media="code" data-id="${esc(i.id)}">Podgląd</button></div>
+    </article>`;
+  }
+
+  function protoHTML(i) {
+    const media = { poster: i.poster, src: i.src, kind: 'image', placeholder: i.placeholder };
+    const link = i.link || '#';
+    return `<article class="card">
+      <div class="thumb">${thumbHTML(media, i.title)}</div>
+      <div class="row between"><h3>${esc(i.title)}</h3><span class="chip">${esc(CODE_LABELS[i.type] || i.type)}</span></div>
+      <p class="sub-t">${esc(i.desc)}</p>
+      <div class="row"><a class="btn small" href="${esc(link)}"${ext(link)}>Otwórz projekt</a></div>
+    </article>`;
+  }
+
+  function renderCode(m) {
+    $('#code-title').textContent = m.code.title || 'CODE';
+    $('#code-intro').textContent = m.code.intro || '';
+    const f = state.filters.code;
+    const items = m.code.items.filter((i) => f === 'all' || i.type === f);
+    const teasers = items.filter((i) => i.type === 'teaser');
+    const protos = items.filter((i) => i.type !== 'teaser');
+    const tBox = $('#code-teasers');
+    const pBox = $('#code-protos');
+    tBox.innerHTML = teasers.map(teaserHTML).join('') || '<p class="empty">Brak zwiastunów w tym filtrze.</p>';
+    pBox.innerHTML = protos.map(protoHTML).join('') || '<p class="empty">Brak prototypów w tym filtrze.</p>';
+    wireFallbacks(tBox);
+    wireFallbacks(pBox);
+  }
+
+  function loreHTML(i) {
+    return `<article class="card">
+      <div class="row between"><span class="chip">${esc(i.kind || 'Wpis')}</span><span class="meta">${esc(i.status || '')}</span></div>
+      <h3>${esc(i.title)}</h3>
+      <p class="sub-t">${esc(i.summary || '')}</p>
+      <div class="row"><button type="button" class="btn small" data-lore="${esc(i.id)}">Otwórz wpis</button></div>
+    </article>`;
+  }
+
+  function renderPrototypy(m) {
+    $('#prototypy-title').textContent = m.prototypy.title || 'Prototypy';
+    $('#prototypy-intro').textContent = m.prototypy.intro || '';
+    $('#prototypy-list').innerHTML = m.prototypy.items.length
+      ? `<div class="grid">${m.prototypy.items.map(loreHTML).join('')}</div>`
+      : '<p class="empty">Brak wpisów.</p>';
+  }
+
+  function openLore(id) {
+    const K = state.manifest.prototypy.items;
+    const i = K.find((x) => x.id === id);
+    if (!i) return;
+    const rel = (i.related || []).map((rid) => K.find((x) => x.id === rid)).filter(Boolean);
+    const relHTML = rel.length
+      ? `<div class="row related"><span class="meta">Powiązane:</span>${rel.map((r) => `<button type="button" class="btn small" data-lore="${esc(r.id)}">${esc(r.title)}</button>`).join('')}</div>`
+      : '';
+    openDialog(`<article class="dlg-inner lore-dlg">
+      <header class="row between">
+        <div><span class="chip">${esc(i.kind || 'Wpis')}</span><h2>${esc(i.title)}</h2><p class="meta">${esc(i.status || '')}</p></div>
+        <button type="button" class="btn small" data-close>Zamknij</button>
+      </header>
+      <div class="entry-text">${paras(i.text)}</div>
+      ${relHTML}
+      ${i.link ? `<div class="row"><a class="btn solid" href="${esc(i.link)}">Otwórz grę</a></div>` : ''}
+    </article>`, 'lore');
+  }
+
+  function renderDziennik(m) {
+    $('#dziennik-title').textContent = m.dziennik.title || 'Dziennik autora';
+    $('#dziennik-intro').textContent = m.dziennik.intro || '';
+    $('#dziennik-list').innerHTML = m.dziennik.items.length
+      ? m.dziennik.items.map((i) => `<article class="card entry">
+          <div class="row between"><span class="chip">${esc(i.tag || 'Wpis')}</span><time class="meta">${esc(i.date || '')}</time></div>
+          <h3>${esc(i.title)}</h3>
+          <div class="entry-text">${paras(i.text)}</div>
+        </article>`).join('')
+      : '<p class="empty">Brak wpisów.</p>';
+  }
+
+  function renderArchive(m) {
+    $('#archive-title').textContent = m.archive.title || 'Archiwum';
+    $('#archive-intro').textContent = m.archive.intro || '';
+    const body = $('#archive-body');
+    if (!state.unlocked) {
+      body.innerHTML = `<div class="card locked">
+        <p>Ten dział wymaga klucza dostępu.</p>
+        <button type="button" class="btn solid" id="open-key">Podaj klucz</button>
+      </div>`;
+      return;
+    }
+    const list = m.archive.items.length
+      ? `<div class="stack">${m.archive.items.map((i) => `<article class="card">
+          <div class="row between"><span class="chip">${esc(i.year || 'archiwum')}</span></div>
+          <h3>${esc(i.title)}</h3>
+          <div class="entry-text">${paras(i.text)}</div>
+        </article>`).join('')}</div>`
+      : '<p class="empty">Brak wpisów w archiwum.</p>';
+    body.innerHTML = list + ADMIN_HTML;
+    updateExtras($('#add-form'));
+  }
+
+  const ADMIN_HTML = `
+  <section class="card admin" aria-labelledby="admin-h">
+    <h2 id="admin-h">Dopisywanie wpisów do manifestu</h2>
+    <p class="lead">Wpisy trafiają do pamięci tej karty. Po dopisaniu pobierz manifest.json i podmień nim plik data/manifest.json w repozytorium.</p>
+    <form id="add-form" class="form">
+      <label>Sekcja
+        <select name="section">
+          <option value="archive">Archiwum</option>
+          <option value="library">Biblioteka</option>
+          <option value="prototypy">Prototypy</option>
+          <option value="dziennik">Dziennik autora</option>
+          <option value="code">CODE</option>
+          <option value="watcher">The Watcher (karta)</option>
+        </select>
+      </label>
+      <label>Tytuł<input name="title" required maxlength="160"></label>
+      <label data-extra="library" hidden>Regał
+        <select name="shelf">
+          <option value="autorskie">Autorskie</option>
+          <option value="lovecraft">Regał Lovecrafta</option>
+        </select>
+      </label>
+      <label data-extra="code" hidden>Typ
+        <select name="type">
+          <option value="teaser">Teaser</option>
+          <option value="prototyp">Prototyp</option>
+          <option value="wip">WIP</option>
+        </select>
+      </label>
+      <label data-extra="all">Status / data<input name="meta" maxlength="40"></label>
+      <label class="wide">Treść (akapity oddziel pustą linią)<textarea name="text" rows="5"></textarea></label>
+      <div class="wide row">
+        <button type="submit" class="btn solid">Dodaj wpis</button>
+        <button type="button" class="btn" id="export-btn">Pobierz manifest.json</button>
+        <button type="button" class="btn" id="copy-btn">Kopiuj JSON</button>
+      </div>
+    </form>
+    <p id="admin-status" role="status" aria-live="polite"></p>
+  </section>`;
+
+  function updateExtras(form) {
+    if (!form) return;
+    const sec = form.elements.section.value;
+    form.querySelectorAll('[data-extra]').forEach((l) => {
+      l.hidden = !(l.dataset.extra === 'all' || l.dataset.extra === sec);
+    });
+  }
+
+  function renderFooter(m) {
+    $('#footer-name').textContent = '© ' + (m.site.name || 'Piotr Idźczak');
+    $('#footer-social').innerHTML = socialHTML(m.site.social);
+  }
+
+  function renderAll() {
+    const m = state.manifest;
+    if (!m) return;
+    renderStart(m);
+    renderWatcher(m);
+    renderLibrary(m);
+    renderPrototypy(m);
+    renderDziennik(m);
+    renderCode(m);
+    renderArchive(m);
+    renderFooter(m);
+  }
+
+  /* ===== Nawigacja ===== */
+  function setTab(name) {
+    if (!TABS.includes(name)) name = 'start';
+    state.tab = name;
+    document.body.dataset.theme = name;
+    $$('.tab').forEach((sec) => { sec.hidden = sec.dataset.tab !== name; });
+    $$('#nav button').forEach((b) => {
+      if (b.dataset.tab === name) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    document.title = `${TAB_TITLES[name]} · Piotr Idźczak`;
+    window.scrollTo(0, 0);
+    touch();
+  }
+
+  function go(name) {
+    if (location.hash !== '#' + name) location.hash = name; // wywoła hashchange → setTab
+    else setTab(name);
+  }
+
+  /* ===== Dialogi: czytnik, media, klucz ===== */
+  const dlg = $('#dlg');
+  let returnFocus = null;
+
+  function openDialog(html, kind) {
+    if (!dlg.open) returnFocus = document.activeElement;
+    dlg.dataset.kind = kind;
+    dlg.innerHTML = html;
+    wireFallbacks(dlg);
+    if (!dlg.open) dlg.showModal();
+    state.modalOpen = true;
+    const first = dlg.querySelector('input, [data-act], .btn.solid, [data-close]');
+    if (first) first.focus();
+  }
+
+  dlg.addEventListener('close', () => {
+    state.modalOpen = false;
+    state.readerOpen = false;
+    dlg.innerHTML = '';
+    dlg.dataset.kind = '';
+    touch();
+    if (returnFocus && returnFocus.focus) returnFocus.focus();
+  });
+
+  function onDialogClick(e) {
+    if (e.target.closest('[data-close]')) { dlg.close(); return; }
+    const lr = e.target.closest('[data-lore]');
+    if (lr) { openLore(lr.dataset.lore); return; }
+    const act = e.target.closest('[data-act]');
+    if (!act) return;
+    const r = state.reader;
+    if (act.dataset.act === 'bigger') r.size = Math.min(28, r.size + 2);
+    if (act.dataset.act === 'smaller') r.size = Math.max(14, r.size - 2);
+    if (act.dataset.act === 'mode') r.sepia = !r.sepia;
+    applyReader(dlg.querySelector('.reader'));
+  }
+
+  function applyReader(el) {
+    if (!el) return;
+    el.style.setProperty('--fs', state.reader.size + 'px');
+    el.classList.toggle('sepia', state.reader.sepia);
+    const mb = el.querySelector('[data-act="mode"]');
+    if (mb) mb.setAttribute('aria-pressed', String(state.reader.sepia));
+  }
+
+  function openReader(item) {
+    state.readerOpen = true;
+    const isLov = item.shelf === 'lovecraft';
+    const cta = !isLov && state.manifest.library.offer
+      ? `<p class="shelf-cta"><a class="btn solid" href="${esc(state.manifest.library.offer.url || '#')}"${ext(state.manifest.library.offer.url)}>${esc(state.manifest.library.offer.label || 'Zobacz ofertę zbioru')}</a></p>`
+      : '';
+    const hasText = item.excerpt && item.excerpt.length;
+    openDialog(`<article class="reader dlg-inner">
+      <header class="reader-bar">
+        <div>
+          <span class="chip">${isLov ? 'Regał Lovecrafta' : 'Autorskie'}</span>
+          <h2>${esc(item.title)}</h2>
+          <p class="meta">${[item.year, item.source || item.note, item.translation].filter(Boolean).map((x) => esc(x)).join(' · ')}</p>
+        </div>
+        <div class="row">
+          <button type="button" class="btn small" data-act="smaller" aria-label="Zmniejsz czcionkę">A−</button>
+          <button type="button" class="btn small" data-act="bigger" aria-label="Zwiększ czcionkę">A+</button>
+          <button type="button" class="btn small" data-act="mode" aria-pressed="false">Tryb czytania</button>
+          <button type="button" class="btn small" data-close>Zamknij</button>
+        </div>
+      </header>
+      <div class="reader-body">${hasText ? paras(item.excerpt) : '<p class="empty">Fragment w przygotowaniu.</p>'}</div>
+      ${cta}
+    </article>`, 'reader');
+    applyReader(dlg.querySelector('.reader'));
+  }
+
+  function openMedia(section, item) {
+    const label = section === 'watcher' ? `${item.num || ''} ${item.title || ''}`.trim() : item.title;
+    const src = section === 'watcher' ? item.media?.src : item.src;
+    const kind = section === 'watcher' ? item.media?.type : item.kind;
+    const poster = section === 'watcher' ? item.media?.poster : item.poster;
+    const text = section === 'watcher' ? item.text : item.desc;
+    const hasMedia = !item.placeholder && Boolean(src);
+    const media = !hasMedia
+      ? `<div class="slot big" role="img" aria-label="${esc('Miejsce na: ' + label)}"><span>${esc(label)}</span></div>`
+      : kind === 'video'
+        ? `<video controls playsinline preload="metadata" src="${esc(src)}"${poster ? ` poster="${esc(poster)}"` : ''}></video>`
+        : `<img src="${esc(src)}" alt="${esc(label)}" decoding="async" data-fallback="${esc(label)}">`;
+    openDialog(`<article class="dlg-inner media-dlg">
+      <header class="row between"><h2>${esc(label)}</h2><button type="button" class="btn small" data-close>Zamknij</button></header>
+      <div class="media-wrap">${media}</div>
+      <div class="entry-text">${paras(text)}</div>
+    </article>`, 'media');
+  }
+
+  function openKeyDialog() {
+    openDialog(`<form id="key-form" class="dlg-inner key-form">
+      <h2>Archiwum</h2>
+      <p class="lead">Podaj klucz dostępu.</p>
+      <label>Klucz<input type="password" name="key" autocomplete="off" required></label>
+      <p id="key-err" class="err" role="alert"></p>
+      <div class="row">
+        <button type="submit" class="btn solid">Otwórz</button>
+        <button type="button" class="btn" data-close>Anuluj</button>
+      </div>
+    </form>`, 'key');
+  }
+
+  function checkKey(form) {
+    const key = String(new FormData(form).get('key') || '');
+    if (key && key === String(state.manifest.archive?.key ?? '')) {
+      state.unlocked = true;
+      store.sset('archive-unlocked', '1');
+      dlg.close();
+      renderAll();
+    } else {
+      $('#key-err').textContent = 'Nieprawidłowy klucz.';
+    }
+  }
+
+  /* ===== Dopisywanie wpisów: addContent() i eksport ===== */
+  function addContent(section, entry) {
+    const m = state.manifest;
+    if (!m) throw new Error('Manifest nie jest jeszcze wczytany.');
+    const e = { ...(entry || {}) };
+    if (!e.id) e.id = `${section}-${Date.now().toString(36)}`;
+    if (!e.title && section !== 'watcher') throw new Error('Wpis wymaga tytułu.');
+    switch (section) {
+      case 'watcher': m.watcher.cards.push(e); break;
+      case 'library':
+        if (!['autorskie', 'lovecraft'].includes(e.shelf)) e.shelf = 'autorskie';
+        m.library.items.push(e); break;
+      case 'code':
+        if (!['teaser', 'prototyp', 'wip'].includes(e.type)) e.type = 'wip';
+        m.code.items.push(e); break;
+      case 'prototypy': m.prototypy.items.push(e); break;
+      case 'dziennik': m.dziennik.items.push(e); break;
+      case 'archive': m.archive.items.push(e); break;
+      default: throw new Error('Nieznana sekcja: ' + section);
+    }
+    renderAll();
+    return e;
+  }
+
+  function exportManifestText() {
+    return JSON.stringify(state.manifest, null, 2) + '\n';
+  }
+
+  function downloadManifest() {
+    const blob = new Blob([exportManifestText()], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'manifest.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setStatus('Pobrano manifest.json. Podmień nim data/manifest.json.');
+  }
+
+  function copyManifest() {
+    const text = exportManifestText();
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text)
+        .then(() => setStatus('Skopiowano JSON do schowka.'))
+        .catch(() => setStatus('Nie udało się skopiować. Użyj pobierania.', true));
+    } else {
+      setStatus('Schowek niedostępny. Użyj pobierania.', true);
+    }
+  }
+
+  function setStatus(msg, isErr) {
+    const el = $('#admin-status');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.color = isErr ? '#fda4af' : '';
+  }
+
+  function handleAdd(form) {
+    const fd = new FormData(form);
+    const section = String(fd.get('section') || '');
+    const title = String(fd.get('title') || '').trim();
+    const text = String(fd.get('text') || '').trim();
+    const meta = String(fd.get('meta') || '').trim();
+    if (!title) { setStatus('Podaj tytuł.', true); return; }
+    let entry;
+    switch (section) {
+      case 'watcher':
+        entry = {
+          num: String(state.manifest.watcher.cards.length + 1).padStart(2, '0'),
+          title: title.toUpperCase(), subtitle: meta, text: text || 'Opis do uzupełnienia.',
+          media: { type: 'image', src: null, poster: null }, placeholder: false,
+        };
+        break;
+      case 'library':
+        entry = { shelf: String(fd.get('shelf') || 'autorskie'), title, year: meta, note: 'Opowiadanie autorskie', excerpt: text, cover: { src: null }, placeholder: false };
+        break;
+      case 'code':
+        entry = { type: String(fd.get('type') || 'wip'), kind: 'image', title, desc: text || meta, src: null, poster: null, link: '#', placeholder: false };
+        break;
+      case 'prototypy':
+        entry = { kind: 'Miejsce', status: meta, title, summary: '', text, related: [] };
+        break;
+      case 'dziennik':
+        entry = { tag: 'Wpis', date: meta || new Date().toISOString().slice(0, 10), title, text };
+        break;
+      case 'archive':
+        entry = { title, year: meta, text };
+        break;
+      default:
+        setStatus('Nieznana sekcja.', true);
+        return;
+    }
+    const added = addContent(section, entry);
+    form.reset();
+    setStatus(`Dodano wpis „${added.title}” do sekcji ${section}.`);
+  }
+
+  /* ===== Delegacja zdarzeń ===== */
+  function onAppClick(e) {
+    if (!state.manifest) return;
+    const t = e.target;
+    const goEl = t.closest('[data-go]');
+    if (goEl) { go(goEl.dataset.go); return; }
+    const fb = t.closest('[data-filter]');
+    if (fb) {
+      const tab = fb.closest('.tab').dataset.tab;
+      state.filters[tab] = fb.dataset.filter;
+      fb.parentElement.querySelectorAll('[data-filter]').forEach((b) => b.setAttribute('aria-pressed', String(b === fb)));
+      if (tab === 'library') renderLibrary(state.manifest);
+      else renderCode(state.manifest);
+      return;
+    }
+    const md = t.closest('[data-media]');
+    if (md) {
+      const sec = md.dataset.media;
+      const id = md.dataset.id;
+      const list = sec === 'watcher' ? state.manifest.watcher.cards : state.manifest.code.items;
+      const item = list.find((x) => x.id === id);
+      if (item) openMedia(sec, item);
+      return;
+    }
+    const lo = t.closest('[data-lore]');
+    if (lo) { openLore(lo.dataset.lore); return; }
+    const rd = t.closest('[data-read]');
+    if (rd) {
+      const item = state.manifest.library.items.find((x) => x.id === rd.dataset.read);
+      if (item) openReader(item);
+      return;
+    }
+    if (t.closest('#open-key')) { openKeyDialog(); return; }
+    if (t.closest('#export-btn')) { downloadManifest(); return; }
+    if (t.closest('#copy-btn')) { copyManifest(); }
+  }
+
+  function onSubmit(e) {
+    if (e.target.id === 'key-form') { e.preventDefault(); checkKey(e.target); }
+    else if (e.target.id === 'add-form') { e.preventDefault(); handleAdd(e.target); }
+  }
+
+  function wireControls() {
+    $('#nav').addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-tab]');
+      if (b) go(b.dataset.tab);
+    });
+    $('#app').addEventListener('click', onAppClick);
+    // Linki-placeholdery (href="#") nie mogą przełączać zakładki ani przewijać strony
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('a[href="#"]')) e.preventDefault();
+    });
+    $('.skins').addEventListener('click', (e) => {
+      const b = e.target.closest('[data-skin]');
+      if (b) applySkin(b.dataset.skin);
+    });
+    $('#audio-toggle').addEventListener('click', toggleAudio);
+    $('#matrix-toggle').addEventListener('click', toggleMatrix);
+    dlg.addEventListener('click', onDialogClick);
+    document.addEventListener('submit', onSubmit);
+    document.addEventListener('change', (e) => {
+      if (e.target.name === 'section' && e.target.form) updateExtras(e.target.form);
+    });
+    window.addEventListener('hashchange', () => setTab(location.hash.slice(1)));
+    window.addEventListener('resize', debounce(sizeMatrix, 200));
+    document.addEventListener('visibilitychange', onVisibility);
+    ['pointermove', 'pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach((ev) => {
+      window.addEventListener(ev, touch, { passive: true, capture: true });
+    });
+  }
+
+  /* ===== Wygląd: HUD / Raw / Czytnik (zapamiętywany lokalnie) ===== */
+  function applySkin(name) {
+    const skin = SKINS.includes(name) ? name : 'hud';
+    document.body.dataset.skin = skin;
+    $$('.skins [data-skin]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.skin === skin)));
+    store.set('skin', skin);
+  }
+
+  /* ===== Matrix (tło) ===== */
+  const mx = {
+    canvas: $('#matrix'), ctx: null, cols: 0, drops: [], size: 16, timer: 0,
+    on: store.get('matrix', reduceMotion() ? '0' : '1') !== '0',
+  };
+
+  function sizeMatrix() {
+    const c = mx.canvas;
+    const mobile = isMobile();
+    const dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    c.width = Math.floor(w * dpr);
+    c.height = Math.floor(h * dpr);
+    mx.ctx = c.getContext('2d');
+    mx.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    mx.size = mobile ? 14 : 16;
+    mx.cols = Math.ceil(w / mx.size);
+    mx.drops = Array.from({ length: mx.cols }, () => Math.random() * -50);
+    mx.ctx.font = `${mx.size}px ${getComputedStyle(document.body).getPropertyValue('--mono') || 'monospace'}`;
+  }
+
+  function drawMatrix() {
+    const ctx = mx.ctx;
+    if (!ctx) return;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    ctx.fillStyle = 'rgba(3,7,18,0.15)';
+    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#38bdf8';
+    for (let i = 0; i < mx.cols; i++) {
+      const ch = MATRIX_CHARS[(Math.random() * MATRIX_CHARS.length) | 0];
+      const y = mx.drops[i] * mx.size;
+      ctx.fillText(ch, i * mx.size, y);
+      if (y > h && Math.random() > 0.975) mx.drops[i] = 0;
+      mx.drops[i] += 1;
+    }
+  }
+
+  function startMatrix() {
+    stopMatrix();
+    if (!mx.on || reduceMotion()) return;
+    mx.timer = setInterval(() => { if (!document.hidden) drawMatrix(); }, isMobile() ? 90 : 50);
+  }
+  function stopMatrix() {
+    clearInterval(mx.timer);
+    mx.timer = 0;
+  }
+  function applyMatrix() {
+    document.body.classList.toggle('matrix-off', !mx.on);
+    const b = $('#matrix-toggle');
+    b.textContent = `Matrix: ${mx.on ? 'wł.' : 'wył.'}`;
+    b.setAttribute('aria-pressed', String(mx.on));
+    if (mx.on) startMatrix(); else stopMatrix();
+  }
+  function toggleMatrix() {
+    mx.on = !mx.on;
+    store.set('matrix', mx.on ? '1' : '0');
+    applyMatrix();
+  }
+
+  /* ===== Audio: plik (jeśli present) albo syntetyczny fallback Web Audio ===== */
+  const au = { on: false, ctx: null, nodes: null, el: null };
+
+  function updateAudioBtn() {
+    const b = $('#audio-toggle');
+    b.textContent = `♪ ${au.on ? 'wł.' : 'wył.'}`;
+    b.setAttribute('aria-pressed', String(au.on));
+  }
+
+  function toggleAudio() {
+    if (au.on) audioOff(); else audioOn();
+  }
+
+  function audioOn() {
+    const cfg = state.manifest.audio || {};
+    const vol = typeof cfg.volume === 'number' ? cfg.volume : 0.2;
+    if (cfg.present && cfg.file) {
+      try {
+        au.el = au.el || new Audio(cfg.file);
+        au.el.loop = true;
+        au.el.volume = vol;
+        au.el.onerror = () => { au.el = null; synthOn(vol); };
+        au.el.play()
+          .then(() => { au.on = true; updateAudioBtn(); })
+          .catch(() => { au.el = null; synthOn(vol); });
+        return;
+      } catch (err) { /* spadamy do syntezy */ }
+    }
+    synthOn(vol);
+  }
+
+  function synthOn(vol) {
+    if (au.on) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) { $('#audio-toggle').textContent = '♪ brak'; $('#audio-toggle').disabled = true; return; }
+    try {
+      const ctx = new AC();
+      if (ctx.resume) ctx.resume();
+      const master = ctx.createGain();
+      master.gain.setValueAtTime(0, ctx.currentTime);
+      master.gain.linearRampToValueAtTime(vol, ctx.currentTime + 1.5);
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 420;
+      filter.Q.value = 0.7;
+      const o1 = ctx.createOscillator(); o1.type = 'sine'; o1.frequency.value = 55;
+      const o2 = ctx.createOscillator(); o2.type = 'triangle'; o2.frequency.value = 82.4; o2.detune.value = -8;
+      const g1 = ctx.createGain(); g1.gain.value = 0.5;
+      const g2 = ctx.createGain(); g2.gain.value = 0.3;
+      const lfo = ctx.createOscillator(); lfo.frequency.value = 0.07;
+      const lfoGain = ctx.createGain(); lfoGain.gain.value = 0.25;
+      o1.connect(g1); o2.connect(g2);
+      g1.connect(filter); g2.connect(filter);
+      filter.connect(master); master.connect(ctx.destination);
+      lfo.connect(lfoGain); lfoGain.connect(g1.gain);
+      o1.start(); o2.start(); lfo.start();
+      au.ctx = ctx;
+      au.nodes = { o1, o2, lfo, master };
+      au.on = true;
+      updateAudioBtn();
+    } catch (err) {
+      console.info('Audio: nie udało się uruchomić syntezy.', err.message);
+    }
+  }
+
+  function audioOff() {
+    if (au.el) { au.el.pause(); au.el = null; }
+    if (au.nodes && au.ctx) {
+      const { o1, o2, lfo, master } = au.nodes;
+      const ctx = au.ctx;
+      const t = ctx.currentTime;
+      master.gain.cancelScheduledValues(t);
+      master.gain.setValueAtTime(master.gain.value, t);
+      master.gain.linearRampToValueAtTime(0, t + 0.4);
+      setTimeout(() => {
+        try { o1.stop(); o2.stop(); lfo.stop(); ctx.close(); } catch (err) { /* już zatrzymane */ }
+      }, 450);
+    }
+    au.nodes = null;
+    au.ctx = null;
+    au.on = false;
+    updateAudioBtn();
+  }
+
+  function onVisibility() {
+    if (au.ctx) {
+      if (document.hidden) { if (au.ctx.suspend) au.ctx.suspend(); }
+      else if (au.ctx.resume) au.ctx.resume();
+    }
+    if (au.el) {
+      if (document.hidden) au.el.pause();
+      else if (au.on) au.el.play().catch(() => {});
+    }
+  }
+
+  /* ===== Boot ===== */
+  function runBoot() {
+    return new Promise((resolve) => {
+      const box = $('#boot');
+      const log = $('#boot-log');
+      const skip = $('#boot-skip');
+      const seen = store.sget('booted') === '1';
+      if (seen || reduceMotion()) { box.hidden = true; resolve(); return; }
+      const lines = [
+        '> inicjalizacja terminala…',
+        '> sprawdzanie modułu audio… OK',
+        '> montowanie archiwum… OK',
+        '> ładowanie treści…',
+        '> gotowe.',
+      ];
+      let i = 0;
+      let timer = 0;
+      let done = false;
+      const finish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        document.removeEventListener('keydown', onKey, true);
+        box.hidden = true;
+        store.sset('booted', '1');
+        resolve();
+      };
+      const next = () => {
+        if (i < lines.length) {
+          log.textContent += lines[i++] + '\n';
+          timer = setTimeout(next, 280);
+        } else {
+          timer = setTimeout(finish, 350);
+        }
+      };
+      const onKey = (e) => {
+        if (['Enter', ' ', 'Escape'].includes(e.key)) { e.preventDefault(); finish(); }
+      };
+      skip.addEventListener('click', finish);
+      document.addEventListener('keydown', onKey, true);
+      skip.focus();
+      next();
+    });
+  }
+
+  /* ===== Aktywność użytkownika ===== */
+  let lastAct = Date.now();
+  function touch() { lastAct = Date.now(); }
+
+  /* ===== Start ===== */
+  window.addContent = addContent;
+  window.exportManifest = exportManifestText;
+
+  async function init() {
+    sizeMatrix();
+    applyMatrix();
+    wireControls();
+    applySkin(store.get('skin', 'hud'));
+    updateAudioBtn();
+    const booted = runBoot();
+    state.manifest = await loadManifest();
+    renderAll();
+    setTab((location.hash || '#start').slice(1));
+    await booted;
+    state.booting = false;
+    touch();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1291 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Czarny Atrament</title>
+<style>
+html,body{margin:0;height:100%;background:#000;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#wrap{width:min(96vw,calc(96vh*640/440));aspect-ratio:640/440}
+canvas{width:100%;height:100%;display:block;image-rendering:pixelated;background:#000}
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="c" width="640" height="440"></canvas></div>
+<script>
+'use strict';
+
+/* ===== KONFIGURACJA (wartości balansu i dane wydania) ===== */
+const CONFIG = {
+  VERSION: '1.0',
+  AUTHOR: '[Twoje imię / studio]',          // <- wpisz przed sprzedażą, pojawi się w napisach końcowych
+  tile: 32, offY: 40, cols: 20, rows: 12,
+  walkSpeed: 2.8, sprintSpeed: 4.2,
+  shadowChaseSpeed: 2.3, shadowWanderSpeed: 0.8,
+  noiseWalk: 2.5, noiseSprint: 6, noiseSpill: 4,
+  stunRange: 3.5, stunTime: 1.2, stunBatteryCost: 5,
+  batteryDrain: 4, lightRadius: 140, ambientRadius: 46,
+  ghostRange: 5, ghostTouch: 1.3, catchRange: 0.6,
+  respawnTime: 2.5, scareTime: 1.8,
+  keysTotal: 3, endingInkThreshold: 4,
+  /* Pliki audio i grafiki są opcjonalne. Jeśli ich nie ma, gra używa dźwięków generowanych w kodzie. */
+  LOGO_FILE: '',   // logo kanału na starcie (ekran intro)
+  INTRO_TIME: 5.0,                // sekundy; dowolny klawisz pomija
+  CHANNEL_NAME: 'POKÓJ CIENI',
+  MUSIC_FILE: '',
+  SCREAM_FILE: '',
+  SOB_FILE: '',
+  JUMP_IMG: {
+    eye: '',     // oko w szparze drzwi (Komnata Cieni)
+    face: '',   // twarz Splamiony (przy rozpłynięciu)
+    room: ''    // pokój z cieniem (przy złapaniu)
+  }
+};
+
+/* ===== TEKSTY (PL / EN) ===== */
+const TEXT = {
+  pl: {
+    langName: 'Polski',
+    introHint: 'naciśnij dowolny klawisz',
+    menuNew: '[N]  Nowa gra', menuLoad: '[L]  Wczytaj zapis', menuSettings: '[S]  Ustawienia',
+    menuCredits: '[C]  Napisy końcowe', menuLang: '[G]  Język / Language: {lang}',
+    menuControls: 'WASD / strzałki: ruch · Shift: bieg · F: latarka · E: interakcja',
+    version: 'Wersja',
+    settingsTitle: 'Ustawienia', soundRow: '[M]  Dźwięk: {state}', langRow: '[G]  Język / Language: {lang}',
+    on: 'włączony', off: 'wyłączony', backHint: 'Esc lub Enter: powrót do menu',
+    pauseTitle: 'PAUZA', pauseResume: 'Esc / Enter: wznów', pauseSound: '[M]  Dźwięk: {state}',
+    pauseQuit: '[Q]  Menu główne (bez zapisu)',
+    endTitle: 'KONIEC', endStats: 'Czas gry: {time}   Atrament zebrany: {ink}', endNext: 'Enter: napisy końcowe',
+    death: 'Cień cię dopadł.',
+    hudKeys: 'Klucze: {a}/{b}', hudLight: 'Latarka: {p}%{on}', lightOn: ' (wł.)', hudInk: 'Atrament: {n}',
+    hudState: 'Stan: {s}', cloudHidden: 'Ukryty', cloudLoud: 'Głośno', cloudHeard: 'Słychać', cloudQuiet: 'Cicho',
+    shadowClose: 'Cień blisko!',
+    hudControls: 'WASD/strzałki ruch · Shift bieg · F latarka · E ukryj/zapisz · Esc pauza',
+    keyFound: 'Klucz znaleziony.', inkPlus: 'Atrament +1', doorOpen: 'Drzwi ustępują. Klucz użyty.',
+    hide: 'Wstrzymujesz oddech.', unhide: 'Wychodzisz z ukrycia.', nothing: 'Nic tu nie da się zrobić.',
+    saved: 'Zapisano przy kałamarzu.', saveFail: 'Nie udało się zapisać.', noSave: 'Brak zapisu.',
+    soundOn: 'Dźwięk włączony.', soundOff: 'Dźwięk wyłączony.', lightOut: 'Latarka zgasła.',
+    batteryEmpty: 'Bateria pusta.', shadowRecoil: 'Cień cofa się przed światłem.',
+    respawn: 'Wracasz do początku pomieszczenia.', ghost: 'Splamiona rozpływa się w atramencie.',
+    tut0: 'WASD lub strzałki: ruch.',
+    tut1: 'Shift: bieg. Bieg jest głośny, cień to słyszy.',
+    tut2: 'F: latarka. Bateria się wyczerpuje.',
+    tut3: 'E przy szafce: ukrycie. E przy kałamarzu: zapis.',
+    tut4: 'Esc: pauza.',
+    room0: 'Brama dworu', room1: 'Hol z portretami', room2: 'Biblioteka', room3: 'Komnata Cieni',
+    room4: 'Korytarz z lustrami', room5: 'Kaplica', room6: 'Strych',
+    note0: 'Dwór przyjął mnie bez pytań. Kałamarz wciąż jest pełny.',
+    note1: 'Ktoś zostawił tu moje rękopisy. Pismo jest moje, a nie pamiętam, żebym je pisał.',
+    note2: 'Nie czytaj tego na głos. Cień słucha.',
+    note3: 'Splamiona nie ma twarzy, tylko atrament. Tak napisałem w pierwszym rozdziale.',
+    note4: 'W lustrze stoi ktoś, kto pisze szybciej niż ja.',
+    note5: 'Kaplica: każda kropla atramentu to jedno słowo mniej.',
+    note6: 'Jeśli to czytasz, jest za późno, żeby dopisać zakończenie.',
+    endA: 'Splamiona zostaje w zwoju. Wybrany wychodzi na zewnątrz, ale nie pamięta, czyje imię wpisał na ostatniej stronie.',
+    endB: 'Wybrany dopisuje ostatni rozdział. Tym razem to on staje się atramentem, a dwór w końcu milknie.',
+    creditsAuthor: 'Scenariusz, kod i grafika: {author}', creditsSound: 'Dźwięk: generowany w przeglądarce',
+    creditsThanks: 'Dziękuję za grę.', creditsExit: 'Enter lub Esc: menu'
+  },
+  en: {
+    langName: 'English',
+    introHint: 'press any key',
+    menuNew: '[N]  New game', menuLoad: '[L]  Load save', menuSettings: '[S]  Settings',
+    menuCredits: '[C]  Credits', menuLang: '[G]  Language / Język: {lang}',
+    menuControls: 'WASD / arrows: move · Shift: run · F: flashlight · E: interact',
+    version: 'Version',
+    settingsTitle: 'Settings', soundRow: '[M]  Sound: {state}', langRow: '[G]  Language / Język: {lang}',
+    on: 'on', off: 'off', backHint: 'Esc or Enter: back to menu',
+    pauseTitle: 'PAUSED', pauseResume: 'Esc / Enter: resume', pauseSound: '[M]  Sound: {state}',
+    pauseQuit: '[Q]  Main menu (unsaved progress is lost)',
+    endTitle: 'THE END', endStats: 'Play time: {time}   Ink collected: {ink}', endNext: 'Enter: credits',
+    death: 'The shadow caught you.',
+    hudKeys: 'Keys: {a}/{b}', hudLight: 'Light: {p}%{on}', lightOn: ' (on)', hudInk: 'Ink: {n}',
+    hudState: 'Status: {s}', cloudHidden: 'Hidden', cloudLoud: 'Loud', cloudHeard: 'Audible', cloudQuiet: 'Quiet',
+    shadowClose: 'Shadow close!',
+    hudControls: 'WASD/arrows move · Shift run · F light · E hide/save · Esc pause',
+    keyFound: 'Key found.', inkPlus: 'Ink +1', doorOpen: 'The door gives way. Key used.',
+    hide: 'You hold your breath.', unhide: 'You step out of hiding.', nothing: 'There is nothing to do here.',
+    saved: 'Saved at the inkwell.', saveFail: 'Could not save.', noSave: 'No save found.',
+    soundOn: 'Sound on.', soundOff: 'Sound off.', lightOut: 'The flashlight died.',
+    batteryEmpty: 'Battery empty.', shadowRecoil: 'The shadow recoils from the light.',
+    respawn: 'You return to the start of the room.', ghost: 'Splamiona dissolves into the ink.',
+    tut0: 'WASD or arrows: move.',
+    tut1: 'Shift: run. Running is loud, and the shadow hears it.',
+    tut2: 'F: flashlight. The battery runs down.',
+    tut3: 'E at a cabinet: hide. E at the inkwell: save.',
+    tut4: 'Esc: pause.',
+    room0: 'Manor Gate', room1: 'Hall of Portraits', room2: 'Library', room3: 'Chamber of Shadows',
+    room4: 'Corridor of Mirrors', room5: 'Chapel', room6: 'Attic',
+    note0: 'The manor took me in without questions. The inkwell is still full.',
+    note1: 'Someone left my manuscripts here. The handwriting is mine, but I do not remember writing them.',
+    note2: 'Do not read this aloud. The shadow listens.',
+    note3: 'Splamiona has no face, only ink. I wrote that in the first chapter.',
+    note4: 'In the mirror stands someone who writes faster than I do.',
+    note5: 'Chapel: every drop of ink is one word less.',
+    note6: 'If you are reading this, it is too late to write the ending.',
+    endA: 'Splamiona stays in the scroll. The Chosen One walks outside, but does not remember whose name he wrote on the last page.',
+    endB: 'The Chosen One writes the last chapter. This time he becomes the ink, and the manor finally falls silent.',
+    creditsAuthor: 'Story, code and art: {author}', creditsSound: 'Sound: generated in the browser',
+    creditsThanks: 'Thank you for playing.', creditsExit: 'Enter or Esc: menu'
+  }
+};
+
+function detectLang() {
+  return (navigator.language || 'en').toLowerCase().startsWith('pl') ? 'pl' : 'en';
+}
+
+/* t('klucz', {zmienna: wartość}) zwraca tekst w aktualnym języku */
+function t(key, vars) {
+  const dict = TEXT[settings.lang] || TEXT.pl;
+  let s = (key in dict) ? dict[key] : (TEXT.pl[key] || key);
+  if (vars) for (const k in vars) s = s.split('{' + k + '}').join(String(vars[k]));
+  return s;
+}
+
+/* Legenda: # ściana, . podłoga, P start, C szafka (ukrycie), K klucz, D zamknięte drzwi,
+   E wyjście do następnego pomieszczenia, I kałamarz (zapis), S rozlany atrament (hałas),
+   Z zwój (notatka pisarza), A kropla atramentu (zasób), W okno */
+const ROOMS = [
+  { rows: [
+    '####################',
+    '#P.........C.......#',
+    '#..................#',
+    '#....Z.............#',
+    '#..........A.......#',
+    '#..................#',
+    '#.....I............#',
+    '#..................#',
+    '#..C............S..#',
+    '#..................#',
+    '#.................E#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P.........#.......#',
+    '#..........#.......#',
+    '#....K.....D.......#',
+    '#..........#.......#',
+    '#..........#.......#',
+    '#....Z.....#.......#',
+    '#..........#.......#',
+    '#.........S#.......#',
+    '#..........#.....E.#',
+    '#..........#.......#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P....C.....A......#',
+    '#..................#',
+    '#..Z.......#.......#',
+    '#..........#...I...#',
+    '#..........#.......#',
+    '#.....A....#.......#',
+    '#..........#.......#',
+    '#..........#.....E.#',
+    '#..C........S......#',
+    '#..................#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P....S.....#......#',
+    '#..........#.......#',
+    '#.....K....#.......#',
+    '#.C........D.......#',
+    '#..........#...A...#',
+    '#....S.....#.......#',
+    '#..........#...I...#',
+    '#.......C..#.......#',
+    '#..........#.....E.#',
+    '#.Z........#.S.....#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P.....W.....W.....#',
+    '#..................#',
+    '#....Z...W.........#',
+    '#########.##########',
+    '#..................#',
+    '#..A..............E#',
+    '#..............C...#',
+    '#.....W.........S..#',
+    '#.....#########....#',
+    '#.................#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P.........#.......#',
+    '#..C.......#...A...#',
+    '#.....K....#.......#',
+    '#..........D.......#',
+    '#..I.......#.......#',
+    '#..........#.......#',
+    '#.........Z#...S...#',
+    '#..........#.......#',
+    '#..........#......E#',
+    '#..C.......#.......#',
+    '####################'] },
+  { rows: [
+    '####################',
+    '#P....C.....Z......#',
+    '#..................#',
+    '#.....S............#',
+    '#...A......W.......#',
+    '#..................#',
+    '#.........C....A...#',
+    '#..................#',
+    '#...I..........E...#',
+    '#..................#',
+    '#..................#',
+    '####################'] }
+];
+
+const TUTORIAL = [
+  { t: 0.5, key: 'tut0' },
+  { t: 5,   key: 'tut1' },
+  { t: 10,  key: 'tut2' },
+  { t: 15,  key: 'tut3' },
+  { t: 20,  key: 'tut4' }
+];
+
+const GHOSTS = [
+  { room: 4, x: 12.5, y: 2.5 },
+  { room: 5, x: 14.5, y: 5.5 },
+  { room: 6, x: 11.5, y: 4.5 }
+];
+const SHADOWS_PER_ROOM = { 3: 1, 4: 1, 5: 2, 6: 2 };
+const SAVE_KEY = 'czarny_atrament_save_v1';
+const SETTINGS_KEY = 'czarny_atrament_settings_v1';
+
+const cvs = document.getElementById('c');
+const g = cvs.getContext('2d');
+const lc = document.createElement('canvas');
+lc.width = 640; lc.height = 440;
+const lg = lc.getContext('2d');
+const T = CONFIG.tile, OY = CONFIG.offY;
+
+const keys = {};
+let S = null;
+let AC = null, master = null;
+let settings = { sound: true, lang: detectLang() };
+try {
+  const st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+  if (st && typeof st === 'object') {
+    if (typeof st.sound === 'boolean') settings.sound = st.sound;
+    if (st.lang === 'pl' || st.lang === 'en') settings.lang = st.lang;
+  }
+} catch (err) { /* ustawienia domyślne */ }
+document.documentElement.lang = settings.lang;
+
+/* ===== STAN GRY ===== */
+function padRows(rows) {
+  const out = [];
+  for (let y = 0; y < CONFIG.rows; y++) {
+    const s = (rows[y] || '').padEnd(CONFIG.cols, '#').slice(0, CONFIG.cols);
+    out.push(s.split(''));
+  }
+  return out;
+}
+
+function newState() {
+  return {
+    mode: 'intro', room: 0, maps: ROOMS.map(r => padRows(r.rows)),
+    px: 1.5, py: 1.5, keys: 0, keysGot: 0, battery: 100, light: false, ink: 0,
+    hidden: false, shadows: [], ghostGone: [], jumpDone: [],
+    msg: '', msgT: 0, noteKey: '', noteT: 0, dead: 0, scareT: 0, boomDone: false, flashT: 0,
+    noise: 0, t: 0, dripT: 3, playT: 0, tutIdx: 0, tutT: 0, endT: 0, moving: false, fadeT: 0, heartT: 0, whisperT: 10, jumpKey: '', jumpImgT: 0
+  };
+}
+
+function say(text, time) { S.msg = text; S.msgT = time || 3; }
+
+function tileAt(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y);
+  if (yi < 0 || yi >= CONFIG.rows || xi < 0 || xi >= CONFIG.cols) return '#';
+  return S.maps[S.room][yi][xi];
+}
+
+function setTile(x, y, ch) {
+  S.maps[S.room][Math.floor(y)][Math.floor(x)] = ch;
+}
+
+function findTile(ch) {
+  const m = S.maps[S.room];
+  for (let y = 0; y < CONFIG.rows; y++)
+    for (let x = 0; x < CONFIG.cols; x++)
+      if (m[y][x] === ch) return { x: x + 0.5, y: y + 0.5 };
+  return { x: 1.5, y: 1.5 };
+}
+
+function placePlayer() {
+  const p = findTile('P');
+  S.px = p.x; S.py = p.y;
+}
+
+function blocked(x, y, r) {
+  const c = [[x - r, y - r], [x + r, y - r], [x - r, y + r], [x + r, y + r]];
+  return c.some(([a, b]) => { const t = tileAt(a, b); return t === '#' || t === 'D'; });
+}
+
+function openDoorsNear(x, y) {
+  const c = [[x - 0.3, y - 0.3], [x + 0.3, y - 0.3], [x - 0.3, y + 0.3], [x + 0.3, y + 0.3]];
+  for (const [a, b] of c) {
+    if (tileAt(a, b) === 'D' && S.keys > 0) {
+      setTile(a, b, '.');
+      S.keys--;
+      say(t('doorOpen'));
+    }
+  }
+}
+
+function spawnShadow() {
+  const m = S.maps[S.room];
+  for (let i = 0; i < 400; i++) {
+    const x = Math.floor(Math.random() * CONFIG.cols);
+    const y = Math.floor(Math.random() * CONFIG.rows);
+    if (m[y][x] !== '.') continue;
+    const cx = x + 0.5, cy = y + 0.5;
+    if (Math.hypot(cx - S.px, cy - S.py) < 7) continue;
+    return { x: cx, y: cy, vx: 0, vy: 0, wt: 0, stun: 0, chase: false };
+  }
+  return null;
+}
+
+function spawnShadows() {
+  S.shadows = [];
+  const n = SHADOWS_PER_ROOM[S.room] || 0;
+  for (let i = 0; i < n; i++) { const s = spawnShadow(); if (s) S.shadows.push(s); }
+}
+
+function enterRoom() {
+  spawnShadows();
+  if (S.room === 3 && !S.jumpDone[3]) {
+    S.jumpDone[3] = true;
+    S.scareT = CONFIG.scareTime;
+    S.boomDone = false;
+  }
+  S.hidden = false;
+  S.fadeT = 0.6;
+  say(t('room' + S.room));
+}
+
+function nextRoom() {
+  if (S.room >= ROOMS.length - 1) { endGame(); return; }
+  S.room++;
+  placePlayer();
+  enterRoom();
+}
+
+function endGame() {
+  S.mode = 'end';
+  S.endT = 0;
+  S.light = false;
+}
+
+function pickups() {
+  const tk = tileAt(S.px, S.py);
+  if (tk === 'K') { setTile(S.px, S.py, '.'); S.keys++; S.keysGot++; say(t('keyFound')); }
+  else if (tk === 'A') { setTile(S.px, S.py, '.'); S.ink++; say(t('inkPlus')); }
+  else if (tk === 'Z') { setTile(S.px, S.py, '.'); S.noteKey = 'note' + S.room; S.noteT = 6; }
+  else if (tk === 'E') { nextRoom(); }
+}
+
+function updatePlayer(dt) {
+  if (S.hidden) { S.noise = 0; S.moving = false; return; }
+  let dx = 0, dy = 0;
+  if (keys.ArrowLeft || keys.a) dx -= 1;
+  if (keys.ArrowRight || keys.d) dx += 1;
+  if (keys.ArrowUp || keys.w) dy -= 1;
+  if (keys.ArrowDown || keys.s) dy += 1;
+  const moving = dx !== 0 || dy !== 0;
+  if (dx && dy) { dx *= 0.7071; dy *= 0.7071; }
+  const sprint = moving && !!keys.Shift;
+  const sp = (sprint ? CONFIG.sprintSpeed : CONFIG.walkSpeed) * dt;
+  const nx = S.px + dx * sp, ny = S.py + dy * sp;
+  openDoorsNear(nx, ny);
+  if (!blocked(nx, S.py, 0.3)) S.px = nx;
+  if (!blocked(S.px, ny, 0.3)) S.py = ny;
+  S.moving = moving;
+  S.noise = moving ? (sprint ? CONFIG.noiseSprint : CONFIG.noiseWalk) : 0;
+  if (tileAt(S.px, S.py) === 'S') S.noise = Math.max(S.noise, CONFIG.noiseSpill);
+  pickups();
+}
+
+function die() {
+  if (S.dead > 0) return;
+  S.dead = CONFIG.respawnTime;
+  S.noise = 0;
+  S.jumpKey = 'room';
+  S.jumpImgT = 0.6;
+  playScream();
+}
+
+function respawn() {
+  placePlayer();
+  S.hidden = false;
+  S.noise = 0;
+  spawnShadows();
+  say(t('respawn'));
+}
+
+function updateShadows(dt) {
+  for (const s of S.shadows) {
+    if (s.stun > 0) { s.stun -= dt; continue; }
+    const dx = S.px - s.x, dy = S.py - s.y;
+    const d = Math.max(0.01, Math.hypot(dx, dy));
+    if (S.light && S.battery > 0 && d < CONFIG.stunRange) {
+      s.stun = CONFIG.stunTime;
+      S.battery = Math.max(0, S.battery - CONFIG.stunBatteryCost);
+      say(t('shadowRecoil'));
+      continue;
+    }
+    const heard = !S.hidden && d < S.noise;
+    let vx, vy, sp;
+    if (heard) {
+      vx = dx / d; vy = dy / d; sp = CONFIG.shadowChaseSpeed; s.chase = true;
+    } else {
+      s.chase = false;
+      s.wt -= dt;
+      if (s.wt <= 0) {
+        const a = Math.random() * Math.PI * 2;
+        s.vx = Math.cos(a); s.vy = Math.sin(a);
+        s.wt = 1 + Math.random() * 2;
+      }
+      vx = s.vx; vy = s.vy; sp = CONFIG.shadowWanderSpeed;
+    }
+    const nx = s.x + vx * sp * dt, ny = s.y + vy * sp * dt;
+    if (!blocked(nx, s.y, 0.3)) s.x = nx; else s.wt = 0;
+    if (!blocked(s.x, ny, 0.3)) s.y = ny; else s.wt = 0;
+    if (!S.hidden && Math.hypot(S.px - s.x, S.py - s.y) < CONFIG.catchRange) { die(); return; }
+  }
+}
+
+function updateGhosts() {
+  for (const gh of GHOSTS) {
+    if (gh.room !== S.room || S.ghostGone[gh.room]) continue;
+    const d = Math.hypot(S.px - gh.x, S.py - gh.y);
+    /* Pierwsze pojawienie się Splamiony w pokoju: szybki błysk twarzy */
+    if (d < 4 && !S.jumpDone[10 + gh.room]) {
+      S.jumpDone[10 + gh.room] = true;
+      S.jumpKey = 'face';
+      S.jumpImgT = 0.25;
+      boom();
+    }
+    if (d < CONFIG.ghostTouch) {
+      S.ghostGone[gh.room] = true;
+      S.flashT = 0.5;
+      S.jumpKey = 'face';
+      S.jumpImgT = 0.3;
+      playSob();
+      say(t('ghost'));
+    }
+  }
+}
+
+function updateTutorial(dt) {
+  if (S.room !== 0 || S.tutIdx >= TUTORIAL.length) return;
+  S.tutT += dt;
+  while (S.tutIdx < TUTORIAL.length && S.tutT >= TUTORIAL[S.tutIdx].t) {
+    say(t(TUTORIAL[S.tutIdx].key), 4);
+    S.tutIdx++;
+  }
+}
+
+function update(dt) {
+  if (S.mode !== 'play') return;
+  S.t += dt;
+  S.playT += dt;
+  if (S.msgT > 0) S.msgT -= dt;
+  if (S.noteT > 0) S.noteT -= dt;
+  if (S.flashT > 0) S.flashT -= dt;
+  if (S.fadeT > 0) S.fadeT -= dt;
+  if (S.jumpImgT > 0) S.jumpImgT -= dt;
+  S.dripT -= dt;
+  if (S.dripT <= 0) { drip(); S.dripT = 2 + Math.random() * 3; }
+
+  if (S.dead > 0) { S.dead -= dt; if (S.dead <= 0) respawn(); return; }
+
+  if (S.scareT > 0) {
+    S.scareT -= dt;
+    if (!S.boomDone && S.scareT <= CONFIG.scareTime - 1.0) {
+      S.boomDone = true;
+      boom();
+      playScream();
+      S.jumpKey = 'eye';
+      S.jumpImgT = 0.5;
+    }
+    return;
+  }
+
+  updateTutorial(dt);
+  updateAmbience(dt);
+  if (S.light) {
+    S.battery -= CONFIG.batteryDrain * dt;
+    if (S.battery <= 0) { S.battery = 0; S.light = false; say(t('lightOut')); }
+  }
+  updatePlayer(dt);
+  updateShadows(dt);
+  updateGhosts();
+}
+
+/* ===== STEROWANIE ===== */
+function nearTile(ch) {
+  const cx = Math.floor(S.px), cy = Math.floor(S.py);
+  for (let dy = -1; dy <= 1; dy++)
+    for (let dx = -1; dx <= 1; dx++)
+      if (tileAt(cx + dx, cy + dy) === ch) return true;
+  return false;
+}
+
+function interact() {
+  if (S.hidden) { S.hidden = false; say(t('unhide')); return; }
+  if (tileAt(S.px, S.py) === 'C') { S.hidden = true; say(t('hide')); return; }
+  if (nearTile('I')) { saveGame(); return; }
+  say(t('nothing'));
+}
+
+function toggleSound() {
+  settings.sound = !settings.sound;
+  saveSettings();
+  say(settings.sound ? t('soundOn') : t('soundOff'), 2);
+}
+
+function toggleLang() {
+  settings.lang = settings.lang === 'pl' ? 'en' : 'pl';
+  document.documentElement.lang = settings.lang;
+  saveSettings();
+}
+
+function keyName(e) { return e.key.length === 1 ? e.key.toLowerCase() : e.key; }
+
+addEventListener('keydown', e => {
+  const k = keyName(e);
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
+  audioStart();
+
+  if (S.mode === 'intro') { S.mode = 'menu'; return; }
+  if (S.mode === 'menu') {
+    if (k === 'n') newGame();
+    else if (k === 'l') loadGame();
+    else if (k === 's') S.mode = 'settings';
+    else if (k === 'c') S.mode = 'credits';
+    else if (k === 'g') toggleLang();
+    return;
+  }
+  if (S.mode === 'settings') {
+    if (k === 'm') toggleSound();
+    else if (k === 'g') toggleLang();
+    else if (k === 'Escape' || k === 'Enter') S.mode = 'menu';
+    return;
+  }
+  if (S.mode === 'credits') {
+    if (k === 'Escape' || k === 'Enter') S.mode = 'menu';
+    return;
+  }
+  if (S.mode === 'end') {
+    if (k === 'Enter' || k === 'Escape') S.mode = 'credits';
+    return;
+  }
+  if (S.mode === 'pause') {
+    if (k === 'Escape' || k === 'Enter' || k === 'p') S.mode = 'play';
+    else if (k === 'm') toggleSound();
+    else if (k === 'g') toggleLang();
+    else if (k === 'q') { S.mode = 'menu'; for (const x in keys) keys[x] = false; }
+    return;
+  }
+
+  // tryb play
+  if (k === 'Escape') { S.mode = 'pause'; for (const x in keys) keys[x] = false; return; }
+  if (k === 'm') { toggleSound(); return; }
+  keys[k] = true;
+  if (S.dead > 0 || S.scareT > 0) return;
+  if (k === 'f') { if (S.battery > 0) S.light = !S.light; else say(t('batteryEmpty')); }
+  if (k === 'e') interact();
+});
+
+addEventListener('keyup', e => { keys[keyName(e)] = false; });
+addEventListener('blur', () => { for (const x in keys) keys[x] = false; });
+
+/* ===== ZAPIS ===== */
+function newGame() {
+  S = newState();
+  S.mode = 'play';
+  placePlayer();
+  enterRoom();
+}
+
+function saveGame() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      room: S.room, maps: S.maps, keys: S.keys, keysGot: S.keysGot,
+      battery: S.battery, ink: S.ink, ghostGone: S.ghostGone, jumpDone: S.jumpDone, playT: S.playT
+    }));
+    say(t('saved'));
+  } catch (err) {
+    say(t('saveFail'));
+  }
+}
+
+/* Sprawdza i naprawia mapę ze zapisu. Zwraca null, gdy struktura jest zła. */
+function sanitizeMap(m) {
+  if (!Array.isArray(m) || m.length !== CONFIG.rows) return null;
+  const out = [];
+  for (let y = 0; y < CONFIG.rows; y++) {
+    const row = Array.isArray(m[y]) ? m[y] : [];
+    const fixed = [];
+    for (let x = 0; x < CONFIG.cols; x++) {
+      const ch = row[x];
+      fixed.push(typeof ch === 'string' && ch.length === 1 ? ch : '#');
+    }
+    out.push(fixed);
+  }
+  return out;
+}
+
+function intField(v, min, max, fallback) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.max(min, Math.min(max, Math.floor(n)));
+}
+
+function loadGame() {
+  let data = null;
+  try { data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); } catch (err) { data = null; }
+  if (!data || typeof data !== 'object') { say(t('noSave')); return; }
+
+  S = newState();
+  S.mode = 'play';
+  S.room = intField(data.room, 0, ROOMS.length - 1, 0);
+
+  let maps = null;
+  if (Array.isArray(data.maps) && data.maps.length === ROOMS.length) {
+    const fixed = data.maps.map(sanitizeMap);
+    if (fixed.every(m => m !== null)) maps = fixed;
+  }
+  if (maps) S.maps = maps;
+
+  S.keys = intField(data.keys, 0, 99, 0);
+  S.keysGot = intField(data.keysGot, 0, CONFIG.keysTotal, 0);
+  S.battery = Math.max(0, Math.min(100, Number(data.battery) || 0));
+  S.ink = intField(data.ink, 0, 9999, 0);
+  S.ghostGone = Array.isArray(data.ghostGone) ? data.ghostGone.slice() : [];
+  S.jumpDone = Array.isArray(data.jumpDone) ? data.jumpDone.slice() : [];
+  S.playT = Math.max(0, Number(data.playT) || 0);
+  S.tutIdx = TUTORIAL.length;
+  placePlayer();
+  enterRoom();
+}
+
+function persistSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (err) { /* brak zapisu, gra działa dalej */ } }
+function saveSettings() { persistSettings(); applySound(); }
+function applySound() {
+  if (master) master.gain.value = settings.sound ? 0.9 : 0;
+  if (musicEl) musicEl.muted = !settings.sound;
+}
+
+/* ===== DŹWIĘK (generowany w przeglądarce, bez plików zewnętrznych) ===== */
+function audioStart() {
+  if (AC) { if (AC.state === 'suspended') AC.resume(); return; }
+  try {
+    AC = new (window.AudioContext || window.webkitAudioContext)();
+    master = AC.createGain();
+    master.connect(AC.destination);
+    applySound();
+    const o = AC.createOscillator(), f = AC.createBiquadFilter(), gn = AC.createGain();
+    o.type = 'sawtooth'; o.frequency.value = 48;
+    f.type = 'lowpass'; f.frequency.value = 140;
+    gn.gain.value = 0.02;
+    o.connect(f); f.connect(gn); gn.connect(master); o.start();
+    startMusic();
+  } catch (err) { AC = null; master = null; }
+}
+
+let musicEl = null;
+
+function startMusic() {
+  if (!CONFIG.MUSIC_FILE || musicEl) return;
+  try {
+    musicEl = new Audio(CONFIG.MUSIC_FILE);
+    musicEl.loop = true;
+    musicEl.volume = 0.45;
+    musicEl.muted = !settings.sound;
+    musicEl.play().catch(() => { musicEl = null; });
+  } catch (err) { musicEl = null; }
+}
+
+/* Obrazy do jumpscare'ów: jeśli pliku brak, wyświetla się czarny ekran */
+const IMG = {};
+for (const key in CONFIG.JUMP_IMG) {
+  const im = new Image();
+  im.onload = () => { im.ok = true; };
+  im.src = CONFIG.JUMP_IMG[key];
+  IMG[key] = im;
+}
+IMG.logo = new Image();
+IMG.logo.onload = () => { IMG.logo.ok = true; };
+IMG.logo.src = CONFIG.LOGO_FILE;
+
+/* Ekran intro: logo kanału, pojawia się i znika. Dowolny klawisz pomija. */
+let introT = 0;
+function drawIntro() {
+  const tt = introT, TT = CONFIG.INTRO_TIME;
+  const a = Math.min(1, tt / 1.2, Math.max(0, (TT - tt) / 0.8));
+  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 440);
+  g.globalAlpha = a;
+  if (IMG.logo.ok) g.drawImage(IMG.logo, 190, 40, 260, 260);
+  g.textAlign = 'center';
+  g.fillStyle = '#E8DCC4'; g.font = '18px Georgia';
+  g.fillText(CONFIG.CHANNEL_NAME, 320, 340);
+  g.fillStyle = '#8a7f6e'; g.font = '12px Georgia';
+  g.fillText(t('introHint'), 320, 372);
+  g.globalAlpha = 1;
+  g.textAlign = 'left';
+}
+
+function drawJump() {
+  if (S.jumpImgT <= 0) return;
+  const im = IMG[S.jumpKey];
+  g.globalAlpha = Math.min(1, S.jumpImgT / 0.25);
+  if (im && im.ok) {
+    const jx = (Math.random() - 0.5) * 12, jy = (Math.random() - 0.5) * 12;
+    g.drawImage(im, jx, jy, 640, 440);
+  } else {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 640, 440);
+  }
+  g.globalAlpha = 1;
+}
+
+/* Dźwięki wykorzystywane w grze */
+function updateAmbience(dt) {
+  const near = !S.hidden && S.shadows.some(s => Math.hypot(S.px - s.x, S.py - s.y) < 4.5);
+  if (near) {
+    S.heartT -= dt;
+    if (S.heartT <= 0) { thump(); S.heartT = 0.75; }
+  } else {
+    S.heartT = 0;
+  }
+  if (S.room >= 2) {
+    S.whisperT -= dt;
+    if (S.whisperT <= 0) { whisper(); S.whisperT = 8 + Math.random() * 7; }
+  }
+  if (musicEl) musicEl.volume = S.shadows.some(s => s.chase) ? 0.85 : 0.45;
+}
+
+function noiseBuffer(sec) {
+  const safeSec = Math.max(0.05, Number(sec) || 0.05);
+  const n = Math.max(1, Math.floor(AC.sampleRate * safeSec));
+  const b = AC.createBuffer(1, n, AC.sampleRate);
+  const d = b.getChannelData(0);
+  for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+  return b;
+}
+
+function playNoise(sec, type, f0, f1, gain, q, delay) {
+  if (!AC || !master) return;
+  const tt = AC.currentTime + (delay || 0);
+  const src = AC.createBufferSource();
+  src.buffer = noiseBuffer(sec);
+  const f = AC.createBiquadFilter();
+  f.type = type; f.Q.value = q || 1;
+  f.frequency.setValueAtTime(f0, tt);
+  if (f1) f.frequency.exponentialRampToValueAtTime(f1, tt + sec);
+  const gn = AC.createGain();
+  gn.gain.setValueAtTime(0.0001, tt);
+  gn.gain.exponentialRampToValueAtTime(gain, tt + Math.min(0.05, sec / 4));
+  gn.gain.exponentialRampToValueAtTime(0.001, tt + sec);
+  src.connect(f); f.connect(gn); gn.connect(master);
+  src.start(tt); src.stop(tt + sec);
+}
+
+function thump() {
+  if (!AC || !master) return;
+  for (const d of [0, 0.22]) {
+    const tt = AC.currentTime + d;
+    const o = AC.createOscillator(), gn = AC.createGain();
+    o.frequency.setValueAtTime(70, tt);
+    o.frequency.exponentialRampToValueAtTime(35, tt + 0.18);
+    gn.gain.setValueAtTime(0.5, tt);
+    gn.gain.exponentialRampToValueAtTime(0.001, tt + 0.2);
+    o.connect(gn); gn.connect(master);
+    o.start(tt); o.stop(tt + 0.2);
+  }
+}
+
+function whisper() { playNoise(0.9, 'bandpass', 1500, 900, 0.07, 8); }
+
+function synthScream() {
+  playNoise(1.3, 'bandpass', 900, 2000, 0.6, 5);
+  playNoise(1.3, 'highpass', 2500, 1200, 0.25, 2, 0.05);
+}
+
+function synthSob() {
+  for (let i = 0; i < 4; i++) playNoise(0.3, 'lowpass', 700, 450, 0.3, 1, i * 0.45);
+}
+
+/* Jeśli jest plik (scream.ogg / sob.ogg), gra go odtwarza. Jeśli nie, używa dźwięku z kodu. */
+function playFileOr(path, vol, fallback) {
+  if (!path) { fallback(); return; }
+  try {
+    const a = new Audio(path);
+    a.volume = vol;
+    a.muted = !settings.sound;
+    a.play().catch(fallback);
+  } catch (err) { fallback(); }
+}
+
+function playScream() { playFileOr(CONFIG.SCREAM_FILE, 0.9, synthScream); }
+function playSob() { playFileOr(CONFIG.SOB_FILE, 0.8, synthSob); }
+
+function drip() {
+  if (!AC || !master) return;
+  const o = AC.createOscillator(), gn = AC.createGain(), tt = AC.currentTime;
+  o.frequency.setValueAtTime(900, tt);
+  o.frequency.exponentialRampToValueAtTime(180, tt + 0.25);
+  gn.gain.setValueAtTime(0.07, tt);
+  gn.gain.exponentialRampToValueAtTime(0.001, tt + 0.3);
+  o.connect(gn); gn.connect(master);
+  o.start(tt); o.stop(tt + 0.3);
+}
+
+function boom() {
+  if (!AC || !master) return;
+  const o = AC.createOscillator(), gn = AC.createGain(), tt = AC.currentTime;
+  o.type = 'sine';
+  o.frequency.setValueAtTime(70, tt);
+  o.frequency.exponentialRampToValueAtTime(30, tt + 0.6);
+  gn.gain.setValueAtTime(0.4, tt);
+  gn.gain.exponentialRampToValueAtTime(0.001, tt + 0.7);
+  o.connect(gn); gn.connect(master);
+  o.start(tt); o.stop(tt + 0.7);
+}
+
+/* ===== RYSOWANIE ===== */
+function floorTile(px, py, x, y) {
+  g.fillStyle = '#0e0d10';
+  g.fillRect(px, py, T, T);
+  g.fillStyle = '#19171c';
+  g.fillRect(px + ((x * 13 + y * 7) % 24) + 4, py + ((x * 5 + y * 11) % 24) + 4, 2, 2);
+}
+
+function drawTile(ch, x, y) {
+  const px = x * T, py = OY + y * T;
+  if (ch === '#') {
+    g.fillStyle = '#17151b'; g.fillRect(px, py, T, T);
+    g.strokeStyle = '#2c2731'; g.strokeRect(px + 0.5, py + 0.5, T - 1, T - 1);
+    return;
+  }
+  floorTile(px, py, x, y);
+  switch (ch) {
+    case 'D':
+      g.fillStyle = '#3a2616'; g.fillRect(px + 2, py + 1, T - 4, T - 2);
+      g.fillStyle = '#7A0E0E'; g.fillRect(px + 14, py + 14, 4, 4);
+      break;
+    case 'C':
+      g.fillStyle = '#1d140f'; g.fillRect(px + 6, py + 3, 20, 26);
+      g.fillStyle = '#8c7f6a';
+      for (let i = 0; i < 3; i++) g.fillRect(px + 9 + i * 5, py + 5, 1, 22);
+      break;
+    case 'K':
+      g.fillStyle = '#E8DCC4';
+      g.beginPath(); g.arc(px + 11, py + 16, 4, 0, Math.PI * 2); g.fill();
+      g.fillRect(px + 14, py + 15, 10, 2);
+      g.fillRect(px + 21, py + 17, 2, 4);
+      break;
+    case 'I':
+      g.fillStyle = '#2a2a33'; g.fillRect(px + 8, py + 14, 16, 12);
+      g.fillStyle = '#050505'; g.fillRect(px + 10, py + 10, 12, 5);
+      g.fillStyle = '#7A0E0E'; g.fillRect(px + 11, py + 11, 10, 3);
+      g.fillRect(px + 15, py + 24 + ((S.t * 30 + x * 9) % 6), 2, 3);
+      break;
+    case 'S':
+      g.fillStyle = '#050405';
+      g.beginPath(); g.ellipse(px + 16, py + 16, 13 + Math.sin(S.t * 2 + x) * 1, 8, 0, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#5a1212';
+      g.fillRect(px + 10, py + 14, 6, 2); g.fillRect(px + 19, py + 18, 4, 2);
+      break;
+    case 'Z':
+      g.fillStyle = '#d8ccb0'; g.fillRect(px + 6, py + 10, 20, 12);
+      g.fillStyle = '#7A0E0E';
+      g.beginPath(); g.arc(px + 16, py + 16, 3, 0, Math.PI * 2); g.fill();
+      break;
+    case 'A':
+      g.fillStyle = '#7A0E0E';
+      g.beginPath(); g.moveTo(px + 16, py + 6); g.lineTo(px + 10, py + 18); g.lineTo(px + 22, py + 18); g.closePath(); g.fill();
+      g.beginPath(); g.arc(px + 16, py + 19, 6, 0, Math.PI * 2); g.fill();
+      break;
+    case 'E':
+      g.fillStyle = '#1a0000'; g.fillRect(px + 2, py + 2, T - 4, T - 4);
+      g.strokeStyle = '#7A0E0E'; g.strokeRect(px + 4.5, py + 4.5, T - 9, T - 9);
+      break;
+    case 'W':
+      g.fillStyle = '#4a4650'; g.fillRect(px + 3, py + 3, T - 6, T - 6);
+      g.fillStyle = '#8c8476';
+      for (let i = 0; i < 3; i++) g.fillRect(px + 8 + i * 6, py + 5, 2, T - 10);
+      break;
+    default: break;
+  }
+}
+
+function drawShadowBodies() {
+  for (const s of S.shadows) {
+    const sx = s.x * T, sy = OY + s.y * T, w = Math.sin(S.t * 6 + s.x) * 2;
+    g.fillStyle = '#000';
+    g.beginPath(); g.ellipse(sx, sy, 12 + w, 16, 0, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#000'; g.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const a = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const len = 18 + Math.sin(S.t * 4 + i * 2 + s.x) * 5;
+      g.beginPath();
+      g.moveTo(sx + Math.cos(a) * 10, sy + Math.sin(a) * 12);
+      g.quadraticCurveTo(sx + Math.cos(a + 0.5) * len * 0.6, sy + Math.sin(a + 0.5) * len * 0.6,
+                         sx + Math.cos(a) * len, sy + Math.sin(a) * len);
+      g.stroke();
+    }
+    g.lineWidth = 1;
+  }
+}
+
+function drawShadowEyes() {
+  for (const s of S.shadows) {
+    const sx = s.x * T, sy = OY + s.y * T;
+    const d = Math.hypot(S.px - s.x, S.py - s.y);
+    g.globalAlpha = Math.max(0.25, 1 - d / 8);
+    /* Ogłuszony cień: oczy bledną na jasnoniebiesko, żeby było widać, że się cofa */
+    g.fillStyle = s.stun > 0 ? '#cfe9ff' : (s.chase ? '#ff2a2a' : '#7A0E0E');
+    g.fillRect(sx - 6, sy - 4, 3, 3);
+    g.fillRect(sx + 3, sy - 4, 3, 3);
+    g.globalAlpha = 1;
+  }
+}
+
+function drawPlayer() {
+  const cx = S.px * T, cy = OY + S.py * T;
+  const step = S.moving ? Math.sin(S.t * 14) : 0;
+  const bob = S.moving ? -Math.abs(Math.sin(S.t * 14)) * 1.5 : 0;
+  const sway = S.moving ? step * 1.5 : Math.sin(S.t * 2) * 0.5;
+  g.globalAlpha = S.hidden ? 0.25 : 1;
+  g.fillStyle = 'rgba(0,0,0,0.45)';
+  g.beginPath(); g.ellipse(cx, cy + 11, 7, 2.5, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#030203';
+  g.beginPath();
+  g.moveTo(cx, cy - 10 + bob);
+  g.lineTo(cx + 8 + sway, cy + 10);
+  g.lineTo(cx - 8 + sway, cy + 10);
+  g.closePath(); g.fill();
+  g.strokeStyle = '#030203'; g.lineWidth = 3;
+  g.beginPath(); g.moveTo(cx - 2, cy + 10); g.lineTo(cx - 2 + step * 3, cy + 14); g.stroke();
+  g.beginPath(); g.moveTo(cx + 2, cy + 10); g.lineTo(cx + 2 - step * 3, cy + 14); g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = '#E8DCC4';
+  g.beginPath(); g.arc(cx, cy - 12 + bob, 4, 0, Math.PI * 2); g.fill();
+  g.globalAlpha = 1;
+}
+
+function drawLight() {
+  lg.globalCompositeOperation = 'source-over';
+  lg.fillStyle = 'rgba(0,0,0,0.97)';
+  lg.fillRect(0, 0, 640, 440);
+  lg.globalCompositeOperation = 'destination-out';
+
+  const cx = S.px * T, cy = OY + S.py * T;
+  const flick = Math.sin(S.t * 23) * 2 + Math.sin(S.t * 7) * 1.5;
+  const low = (S.light && S.battery < 20 && Math.random() < 0.08) ? 30 : 0;
+  const R = (S.light && S.battery > 0)
+    ? CONFIG.lightRadius + flick - low
+    : CONFIG.ambientRadius + flick * 0.5;
+  const gr = lg.createRadialGradient(cx, cy, R * 0.3, cx, cy, R);
+  gr.addColorStop(0, 'rgba(0,0,0,1)');
+  gr.addColorStop(1, 'rgba(0,0,0,0)');
+  lg.fillStyle = gr;
+  lg.beginPath(); lg.arc(cx, cy, R, 0, Math.PI * 2); lg.fill();
+
+  const m = S.maps[S.room];
+  for (let y = 0; y < CONFIG.rows; y++) {
+    for (let x = 0; x < CONFIG.cols; x++) {
+      if (m[y][x] === 'I' || m[y][x] === 'E') {
+        const ix = x * T + 16, iy = OY + y * T + 16;
+        const gg = lg.createRadialGradient(ix, iy, 2, ix, iy, 40);
+        gg.addColorStop(0, 'rgba(0,0,0,0.9)');
+        gg.addColorStop(1, 'rgba(0,0,0,0)');
+        lg.fillStyle = gg;
+        lg.beginPath(); lg.arc(ix, iy, 40, 0, Math.PI * 2); lg.fill();
+      }
+    }
+  }
+  lg.globalCompositeOperation = 'source-over';
+  g.drawImage(lc, 0, 0);
+}
+
+function drawVignette() {
+  const gr = g.createRadialGradient(320, 240, 120, 320, 240, 360);
+  gr.addColorStop(0, 'rgba(0,0,0,0)');
+  gr.addColorStop(1, 'rgba(0,0,0,0.7)');
+  g.fillStyle = gr;
+  g.fillRect(0, 0, 640, 440);
+}
+
+function drawGhosts() {
+  for (const gh of GHOSTS) {
+    if (gh.room !== S.room || S.ghostGone[gh.room]) continue;
+    const d = Math.hypot(S.px - gh.x, S.py - gh.y);
+    if (d > CONFIG.ghostRange) continue;
+    const a = Math.max(0, 1 - d / CONFIG.ghostRange) * (0.5 + 0.5 * Math.sin(S.t * 9));
+    const cx = gh.x * T, cy = OY + gh.y * T + Math.sin(S.t * 2 + gh.x) * 2;
+    g.globalAlpha = Math.min(1, a + 0.15);
+    g.fillStyle = '#d9d2c0';
+    g.beginPath(); g.ellipse(cx, cy - 6, 10, 13, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#000';
+    g.fillRect(cx - 6, cy - 10, 4, 3); g.fillRect(cx + 2, cy - 10, 4, 3);
+    g.fillStyle = '#120000';
+    for (let i = 0; i < 5; i++) g.fillRect(cx - 10 + i * 5, cy + 5, 2, 10 + ((S.t * 20 + i * 7) % 12));
+    g.globalAlpha = 1;
+  }
+}
+
+function drawScare() {
+  if (S.scareT <= 0) return;
+  const el = CONFIG.scareTime - S.scareT;
+  if (el >= 1.25) return;
+  const p = findTile('E');
+  const cx = p.x * T, cy = OY + p.y * T;
+  const grow = Math.min(1, el / 0.8);
+  if (el < 1.0) {
+    g.globalAlpha = 0.85 * grow; g.fillStyle = '#000'; g.fillRect(0, 0, 640, 440);
+    g.globalAlpha = grow;
+    g.fillStyle = '#E8DCC4';
+    g.beginPath(); g.ellipse(cx, cy, 40 * grow + 2, 18 * grow + 2, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7A0E0E';
+    g.beginPath(); g.arc(cx, cy, 12 * grow, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#000';
+    g.beginPath(); g.arc(cx, cy, 5 * grow, 0, Math.PI * 2); g.fill();
+    g.globalAlpha = 1;
+  } else {
+    g.fillStyle = '#000'; g.fillRect(0, 0, 640, 440);
+  }
+}
+
+function drawWorld() {
+  const m = S.maps[S.room];
+  for (let y = 0; y < CONFIG.rows; y++)
+    for (let x = 0; x < CONFIG.cols; x++) drawTile(m[y][x], x, y);
+  drawShadowBodies();
+  drawPlayer();
+  drawLight();
+  drawShadowEyes();
+  drawGhosts();
+  drawVignette();
+  drawScare();
+}
+
+function wrap(text, x, y, maxW, lh) {
+  const words = text.split(' ');
+  let line = '';
+  for (const w of words) {
+    const test = line ? line + ' ' + w : w;
+    if (g.measureText(test).width > maxW && line) {
+      g.fillText(line, x, y); line = w; y += lh;
+    } else {
+      line = test;
+    }
+  }
+  g.fillText(line, x, y);
+}
+
+function drawHUD() {
+  g.fillStyle = '#0B0B0C'; g.fillRect(0, 0, 640, OY);
+  g.strokeStyle = '#E8DCC4'; g.strokeRect(4.5, 4.5, 631, 31);
+  g.font = '14px Georgia'; g.fillStyle = '#E8DCC4'; g.textAlign = 'left';
+  const cloud = S.hidden ? t('cloudHidden') : S.noise >= CONFIG.noiseSprint ? t('cloudLoud')
+    : S.noise > 0 ? t('cloudHeard') : t('cloudQuiet');
+  const near = S.shadows.some(s => s.chase);
+  g.fillText(t('hudKeys', { a: S.keysGot, b: CONFIG.keysTotal }), 14, 26);
+  g.fillText(t('hudLight', { p: Math.round(S.battery), on: S.light ? t('lightOn') : '' }), 150, 26);
+  g.fillText(t('hudInk', { n: S.ink }), 320, 26);
+  g.fillText(t('hudState', { s: near ? t('shadowClose') : cloud }), 450, 26);
+
+  g.font = '12px Georgia'; g.fillStyle = '#8a7f6e';
+  g.fillText(t('hudControls'), 14, 432);
+
+  if (S.msgT > 0 && S.msg) {
+    g.font = '15px Georgia';
+    const w = g.measureText(S.msg).width + 24;
+    g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(320 - w / 2, 58, w, 24);
+    g.fillStyle = '#E8DCC4'; g.textAlign = 'center';
+    g.fillText(S.msg, 320, 75);
+    g.textAlign = 'left';
+  }
+}
+
+function drawNote() {
+  if (S.noteT <= 0) return;
+  const slide = Math.min(1, (6 - S.noteT) / 0.3);
+  const y0 = 140 + (1 - slide) * 24;
+  g.globalAlpha = slide;
+  g.fillStyle = 'rgba(216,204,176,0.95)'; g.fillRect(70, y0, 500, 130);
+  g.fillStyle = '#0B0B0C'; g.font = '18px Georgia'; g.textAlign = 'left';
+  wrap(t(S.noteKey), 90, y0 + 40, 460, 26);
+  g.globalAlpha = 1;
+}
+
+function drawArch() {
+  g.strokeStyle = '#2c2731'; g.lineWidth = 2;
+  g.beginPath();
+  g.moveTo(170, 430); g.lineTo(170, 230);
+  g.quadraticCurveTo(170, 60, 320, 40);
+  g.quadraticCurveTo(470, 60, 470, 230);
+  g.lineTo(470, 430);
+  g.stroke();
+  g.lineWidth = 1;
+  g.fillStyle = 'rgba(122,14,14,0.6)';
+  g.beginPath(); g.moveTo(320, 52); g.lineTo(326, 70); g.lineTo(314, 70); g.closePath(); g.fill();
+}
+
+function drawMenu() {
+  g.fillStyle = '#050406'; g.fillRect(0, 0, 640, 440);
+  const pulse = 0.5 + 0.5 * Math.sin(GT * 1.5);
+  g.fillStyle = `rgba(122,14,14,${0.06 + 0.06 * pulse})`;
+  g.beginPath(); g.arc(320, 230, 170, 0, Math.PI * 2); g.fill();
+  drawArch();
+  g.fillStyle = '#7A0E0E';
+  for (let i = 0; i < 7; i++) {
+    const x = 230 + i * 26;
+    const y = ((GT * 50 + i * 37) % 240) + 60;
+    g.beginPath(); g.arc(x, y, 2.5, 0, Math.PI * 2); g.fill();
+  }
+  g.textAlign = 'center';
+  g.globalAlpha = Math.min(1, GT / 1.5);
+  g.fillStyle = '#E8DCC4'; g.font = 'bold 36px Georgia';
+  g.fillText('CZARNY ATRAMENT', 320, 150);
+  g.fillStyle = '#7A0E0E'; g.fillRect(250, 166, 140 * Math.min(1, GT / 1.5), 2);
+  g.fillStyle = '#8a7f6e'; g.font = '14px Georgia';
+  g.fillText(t('version') + ' ' + CONFIG.VERSION, 320, 190);
+  g.globalAlpha = Math.min(1, Math.max(0, (GT - 1.2) / 0.6));
+  g.fillStyle = '#E8DCC4'; g.font = '20px Georgia';
+  g.fillText(t('menuNew'), 320, 260);
+  g.fillText(t('menuLoad'), 320, 292);
+  g.fillText(t('menuSettings'), 320, 324);
+  g.fillText(t('menuCredits'), 320, 356);
+  g.font = '16px Georgia';
+  g.fillText(t('menuLang', { lang: TEXT[settings.lang].langName }), 320, 388);
+  g.fillStyle = '#8a7f6e'; g.font = '13px Georgia';
+  g.fillText(t('menuControls'), 320, 418);
+  g.globalAlpha = 1;
+  g.textAlign = 'left';
+}
+
+function drawSettings() {
+  g.fillStyle = '#050406'; g.fillRect(0, 0, 640, 440);
+  g.textAlign = 'center';
+  g.fillStyle = '#E8DCC4'; g.font = '28px Georgia';
+  g.fillText(t('settingsTitle'), 320, 140);
+  g.font = '20px Georgia';
+  g.fillText(t('soundRow', { state: settings.sound ? t('on') : t('off') }), 320, 220);
+  g.fillText(t('langRow', { lang: TEXT[settings.lang].langName }), 320, 260);
+  g.fillStyle = '#8a7f6e'; g.font = '14px Georgia';
+  g.fillText(t('backHint'), 320, 320);
+  g.textAlign = 'left';
+}
+
+function creditLines() {
+  return [
+    'CZARNY ATRAMENT',
+    t('version') + ' ' + CONFIG.VERSION,
+    '',
+    t('creditsAuthor', { author: CONFIG.AUTHOR }),
+    t('creditsSound'),
+    '',
+    t('creditsThanks'),
+    '',
+    t('creditsExit')
+  ];
+}
+
+function drawCredits() {
+  g.fillStyle = '#050406'; g.fillRect(0, 0, 640, 440);
+  g.textAlign = 'center';
+  let y = 110;
+  for (const line of creditLines()) {
+    g.fillStyle = line === 'CZARNY ATRAMENT' ? '#E8DCC4' : '#B8AE9A';
+    g.font = line === 'CZARNY ATRAMENT' ? 'bold 26px Georgia' : '16px Georgia';
+    g.fillText(line, 320, y);
+    y += line === '' ? 16 : 34;
+  }
+  g.textAlign = 'left';
+}
+
+function drawEnd() {
+  g.fillStyle = '#050406'; g.fillRect(0, 0, 640, 440);
+  g.globalAlpha = Math.min(1, S.endT / 1.5);
+  g.textAlign = 'center';
+  g.fillStyle = '#E8DCC4'; g.font = '26px Georgia';
+  g.fillText(t('endTitle'), 320, 100);
+  g.font = '15px Georgia'; g.fillStyle = '#8a7f6e';
+  const mins = Math.floor(S.playT / 60), secs = Math.floor(S.playT % 60);
+  g.fillText(t('endStats', { time: `${mins}:${String(secs).padStart(2, '0')}`, ink: S.ink }), 320, 130);
+  g.textAlign = 'left';
+  g.fillStyle = '#E8DCC4'; g.font = '17px Georgia';
+  wrap(t(S.ink >= CONFIG.endingInkThreshold ? 'endB' : 'endA'), 80, 180, 480, 28);
+  g.fillStyle = '#8a7f6e'; g.font = '14px Georgia'; g.textAlign = 'center';
+  g.fillText(t('endNext'), 320, 400);
+  g.textAlign = 'left';
+  g.globalAlpha = 1;
+}
+
+function drawPause() {
+  g.fillStyle = 'rgba(0,0,0,0.7)'; g.fillRect(0, 0, 640, 440);
+  g.textAlign = 'center';
+  g.fillStyle = '#E8DCC4'; g.font = '28px Georgia';
+  g.fillText(t('pauseTitle'), 320, 180);
+  g.font = '18px Georgia';
+  g.fillText(t('pauseResume'), 320, 230);
+  g.fillText(t('pauseSound', { state: settings.sound ? t('on') : t('off') }), 320, 262);
+  g.fillText(t('pauseQuit'), 320, 294);
+  g.textAlign = 'left';
+}
+
+function drawPlay() {
+  drawWorld();
+  drawJump();
+  drawHUD();
+  drawNote();
+  if (S.flashT > 0) { g.fillStyle = `rgba(122,14,14,${Math.min(1, S.flashT)})`; g.fillRect(0, 0, 640, 440); }
+  if (S.fadeT > 0) { g.fillStyle = `rgba(0,0,0,${Math.min(1, S.fadeT / 0.6)})`; g.fillRect(0, 0, 640, 440); }
+  if (S.dead > 0) {
+    g.fillStyle = 'rgba(0,0,0,0.85)'; g.fillRect(0, OY, 640, 400);
+    g.fillStyle = '#E8DCC4'; g.font = '24px Georgia'; g.textAlign = 'center';
+    g.fillText(t('death'), 320, 240);
+    g.textAlign = 'left';
+  }
+}
+
+function draw() {
+  g.fillStyle = '#000'; g.fillRect(0, 0, 640, 440);
+  switch (S.mode) {
+    case 'intro': drawIntro(); return;
+    case 'menu': drawMenu(); return;
+    case 'settings': drawSettings(); return;
+    case 'credits': drawCredits(); return;
+    case 'end': drawEnd(); return;
+    case 'pause': drawPlay(); drawPause(); return;
+    default: drawPlay(); return;
+  }
+}
+
+/* ===== PĘTLA ===== */
+S = newState();
+let last = performance.now();
+let GT = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000);
+  last = now;
+  GT += dt;
+  if (S.mode === 'end') S.endT += dt;
+  if (S.mode === 'intro') { introT += dt; if (introT >= CONFIG.INTRO_TIME) S.mode = 'menu'; }
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
